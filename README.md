@@ -87,7 +87,7 @@ The screenshots in this gallery come from the Breeze simulator. The band-pass fi
 | LC Meter · Inductance | LC Meter · Capacitance |
 | :---: | :---: |
 | ![LC Meter · Inductance](doc/breeze/coil.png) | ![LC Meter · Capacitance](doc/breeze/cap.png) |
-| Read the inductance and self-resonant frequency of a 4.70 µH coil. | Read the capacitance and self-resonant frequency of a 10 nF capacitor. |
+| Read the inductance and self-resonant frequency of a 4.70 µH coil. | The meter reads 68.96 nF with a self-resonant frequency of 11.989 MHz. |
 
 | Inductor quality factor Q | Capacitor impedance magnitude ∣Z∣ |
 | :---: | :---: |
