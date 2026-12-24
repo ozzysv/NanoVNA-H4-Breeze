@@ -33,9 +33,9 @@ def read_book(lang):
 def structure(book):
     return [(s['ch'],s['main'],re.findall(r'data-shot="(\d+)"',s['html'])) for s in book]
 
-for lang in ('uk','en'):
+for lang in ('uk','en','de'):
     books[lang]=read_book(lang)
-assert structure(books['uk'])==structure(books['en']), 'Check section and image alignment'
+assert structure(books['uk'])==structure(books['en'])==structure(books['de']), 'Check section and image alignment'
 assert len(books['uk'])>=99, 'Check demo help links'
 (dist/'index.html').write_text(Path('index.html').read_text().replace('@VERSION@',edition_number))
 shutil.copytree(guide/'images',dist/'images',dirs_exist_ok=True)
@@ -75,6 +75,9 @@ def render(lang):
  ua=lang=='uk'
  name,device,version,fw,edition,toc=('Посібник користувача','Векторний аналізатор кіл','Версія інструкції','Версія прошивки','УКРАЇНСЬКЕ ВИДАННЯ','Зміст') if ua else ('User Guide','Vector Network Analyzer','User guide version','Firmware version','ENGLISH EDITION','Contents')
  style=css.replace('PAGE','Сторінка' if ua else 'Page').replace(' OF ',' з ' if ua else ' of ')
+ if lang=='de':
+    name,device,version,fw,edition,toc=('Benutzerhandbuch','Vektorieller Netzwerkanalysator','Handbuchversion','Firmwareversion','DEUTSCHE AUSGABE','Inhalt')
+    style=css.replace('PAGE','Seite').replace(' OF ',' von ')
  out=f"""<html lang="{lang}"><meta charset="utf-8"><title>NanoVNA-H4 Breeze • {name} @VERSION@</title><style>{style}</style>
  <header><a href="#toc">Breeze / @VERSION@  •  {toc}</a></header>
  <div class="cover"><b>Breeze • {name}</b><span style="font-size:15pt">NanoVNA-H4 · {device}</span>
@@ -99,7 +102,7 @@ def render(lang):
     head.append(table.tr.extract())
     table.insert(0,head)
   body+=f'<{h} id="s{i}">{title}</{h}>'+str(soup)
- dest=dist/'pdf'/('Breeze-H4-'+('UA' if ua else 'EN')+'.pdf')
+ dest=dist/'pdf'/('Breeze-H4-'+('UA' if ua else lang.upper())+'.pdf')
  HTML(string=(out+'</nav>'+body+'</html>').replace('@VERSION@',edition_number)).write_pdf(dest)
  return dest
 
