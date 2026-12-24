@@ -1,0 +1,50 @@
+name: Breeze site and manuals
+on:
+  push:
+    branches: [gh-pages]
+    paths:
+      - 'breeze-site/**'
+      - '.github/workflows/breeze-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: breeze-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install PDF dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-liberation libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
+          python -m pip install -r breeze-site/requirements.txt
+      - name: Build site and validate PDFs
+        working-directory: breeze-site
+        run: python build.py
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: breeze-site/dist
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/gh-pages'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4

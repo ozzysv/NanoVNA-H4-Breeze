@@ -1,0 +1,1246 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Breeze en</title>
+<body>
+<section id="s0"><h1>Chapter 1. Overview</h1>
+<p>Breeze is third-party firmware for the NanoVNA-H4. It uses the measurement and calibration algorithms of the NanoVNA-H. Alongside the classic Profi interface, Breeze provides a touch-oriented home screen and dedicated modes for antennas, cables, inductors and capacitors. This guide covers Breeze 0.9.0-0066 on the NanoVNA-H4 with an STM32F303 microcontroller and a 480 × 320 display.</p>
+<p>Breeze is a community project. For RF hardware specifications, the classic interface, the serial protocol and certain advanced settings, refer to the original NanoVNA user guide and the upstream project documentation.</p>
+<div class="warn">The figures use simulated values and plots to demonstrate how the analyzer works and how to perform measurements. They may contain significant errors.</div>
+</section>
+<section id="s1"><h2>Features at a glance</h2>
+<div class="table"><table>
+<tr><th>Home screen entry</th><th>Main functions</th></tr>
+<tr><td>Frequency response</td><td>Measure S21 transmission and S11 reflection or SWR. Add S21 phase or S11 magnitude as a second trace. Analyze band-pass, band-stop, low-pass and high-pass filters. Store traces, zoom and adjust the scales.</td></tr>
+<tr><td>Antenna SWR</td><td>Plot SWR from S11 over one band. Read minimum SWR, 2:1 bandwidth, band edges and target frequency. Get guidance on lengthening or shortening the antenna.</td></tr>
+<tr><td>Multi Band SWR</td><td>Continuously scan selected bands. Compare minimum SWR and the corresponding frequency for each band. Open any band for details.</td></tr>
+<tr><td>Antenna analysis</td><td>View R and X, SWR and X, impedance magnitude and phase, or a Smith chart. Locate resonance and minimum SWR and inspect antenna details.</td></tr>
+<tr><td>Cable tools</td><td>Measure length and velocity factor, estimate characteristic impedance, locate reflections with TDR and measure loss by S11 reflection or S21 transmission.</td></tr>
+<tr><td>LC Meter</td><td>Measure inductance, capacitance and self-resonant frequency (SRF). Plot inductor Q or capacitor |Z|. Use dedicated OSL calibration and open/short fixture compensation.</td></tr>
+<tr><td>Settings</td><td>Save configuration and manage the display, touch input, sweep, themes, date and time, connection, version, expert settings and firmware.</td></tr>
+<tr><td>Files</td><td>Browse screenshots in the root directory of the microSD card.</td></tr>
+<tr><td>Profi</td><td>Open the classic NanoVNA interface to display traces, save S1P/S2P files and fine-tune measurement settings.</td></tr></table></div>
+<div class="warn">The main Breeze modes require a valid calibration. If calibration is missing, the sweep extends outside the calibrated range or the output power differs from the calibration setting, use the readings for qualitative checks only. Check the status at the top of the screen.</div>
+</section>
+<section id="s2"><h2>Quick start</h2>
+<p>Follow these steps for your first measurement.</p>
+<p>1. Prepare a microSD card (strongly recommended). Format it as FAT or exFAT, create /Settings/ in the root directory and copy cables.ini and themes.ini as described in Appendix B. Insert the card before switching on. Without a card, basic modes such as Antenna SWR and Frequency response still work, but cable and LC calibration, themes and screenshots are limited.</p>
+<p>2. Connect power and switch on the analyzer. Wait for the home screen. Check the battery percentage in the upper right corner. If the battery is low, charge it via USB first.</p>
+<p>3. Choose a mode such as Frequency response or Antenna SWR. The mode setup menu opens first.</p>
+<p>4. Open Bands / range or Frequency range. Select an amateur band or enter the start and stop frequencies. Tap Apply.</p>
+<p>5. Choose Calibration → Calibrate. Complete Open, Short, Load, Isoln and Thru in sequence. Each completed step turns green. Tap Done and save the calibration to C0 or the microSD card.</p>
+<p>6. Connect the device under test to the appropriate CH0/CH1 ports. Tap Plot in the setup menu. In Antenna Tune, move the target marker with the jog switch. In Frequency response and Antenna analysis, touch the trace to move M1.</p>
+<p>7. Tap Save at the bottom of the plot. The analyzer writes a BMP screenshot to the root of the microSD card. Open Files on the home screen to view it. To save S1P/S2P data, use the classic SD card menu in Profi.</p>
+<div class="warn">Cable tools and LC Meter also use dedicated calibrations. If the required files are missing, the relevant screen indicates an invalid calibration. Read the corresponding chapters before using these modes.</div>
+</section>
+<section id="s3"><h2>Conventions, safety and hardware</h2>
+<h3>How to read this guide</h3>
+<p>• An arrow in a path such as Settings → Firmware → Reset and enter DFU means that you should open the next menu or select the indicated command.</p>
+<p>• Tap a button, row or trace on the touchscreen. Move the jog switch up or down to change the selection. Press the center of the switch to confirm.</p>
+<p>• Tap Back in the lower left corner or select Back in the menu to return one level. The destination depends on the active screen.</p>
+<p>• CH0 is port 1, normally used for S11. CH1 is port 2, normally used to receive S21.</p>
+<p>• Main SOLT calibration is stored in internal slot C0 or on the SD card. Dedicated cable and LC calibrations are stored separately in /CalibrationAdv/. They cannot be used in place of the main calibration.</p>
+<p>• CAL OK means the range, point count and power match. CAL INT means the sweep is within the calibrated limits but the range or point count differs. CAL OFF means no usable correction is active. CAL PWR indicates a change in output power. CAL CA refers to dedicated cable calibration.</p>
+<p>• The menus and plots use abbreviations such as S11, S21, SWR, TDR, SRF, SOLT, CH0, CH1, C0, USB, DFU and TCXO. See Appendix C for definitions.</p>
+</section>
+<section id="s4"><h2>Safety and operating conditions</h2>
+<p>• This firmware is for the NanoVNA-H4 with an STM32F303 only. Do not install it on a NanoVNA-H with an STM32F072, other board versions or other devices.</p>
+<div class="warn">The RF inputs cannot withstand transmitter power. Never connect the output of a transmitter or power amplifier, or an energized antenna, to CH0 or CH1. The stated input limit is approximately 0 dBm. Before measuring, check for hazardous DC voltage and discharge capacitors.</div>
+<div class="warn">CH0 and CH1 have no built-in protection against electrostatic discharge (ESD). We strongly recommend fitting two bidirectional ESD diodes of the same type from the table. On each port, solder one diode between the SMA center pin and ground (GND), as close to the connector as possible. Keep the ground connection as short as possible.</div>
+<div class="table"><table>
+<tr><th>Manufacturer</th><th>Suggested part number</th><th>Typical capacitance / VRWM</th></tr>
+<tr><td>Texas Instruments</td><td>TPD1E0B04DPYR</td><td>0.15 pF / ±3.6 V</td></tr>
+<tr><td>Texas Instruments</td><td>TPD1E01B04DPLR</td><td>0.18 pF / ±3.6 V</td></tr>
+<tr><td>Nexperia</td><td>PESD7V1R1BDSF</td><td>0.13 pF / ±7.1 V</td></tr>
+<tr><td>Infineon</td><td>ESD0P2RF-02LRH</td><td>0.20 pF / ±5.3 V</td></tr></table></div>
+<p>VRWM is the diode’s working voltage. It does not specify the port voltage limit. These diodes do not protect against transmitter power, DC voltage or lightning. Have a qualified technician disconnect USB and the battery before soldering. Recalibrate after installation.</p>
+<p>• Use a reliable USB data cable and a stable power supply. Do not disconnect power or remove the card during firmware programming, SD writes, calibration sweeps or file transfers.</p>
+<p>• RF connectors and circuit boards are sensitive to electrostatic discharge. Discharge static electricity from your body before handling the instrument. Avoid touching SMA center contacts.</p>
+<p>• Protect the analyzer from moisture, excessive heat, strong magnetic fields and severe vibration. Keep it away from liquids and corrosive substances.</p>
+<p>• For extended storage, keep the battery at about 50% charge and recharge it periodically. Avoid prolonged exposure to heat.</p>
+<p>• Cable and LC calibrations and mode profiles are part of the instrument setup. Back up the card and firmware before updating the firmware or replacing the card.</p>
+</section>
+<section id="s5"><h2>Hardware and firmware</h2>
+<div class="table"><table>
+<tr><th>Item</th><th>Description</th></tr>
+<tr><td>Model</td><td>NanoVNA-H4 (STM32F303), 480 × 320 display</td></tr>
+<tr><td>RF ports</td><td>CH0 (port 1) and CH1 (port 2), female SMA, nominally 50 Ω</td></tr>
+<tr><td>Frequency range</td><td>Approximately 9 kHz to 900 MHz, extendable to 1.5 GHz using harmonics. Usable range and accuracy depend on calibration, output power, surroundings and the device under test.</td></tr>
+<tr><td>Sweep points</td><td>51, 101, 201, 301 or 401</td></tr>
+<tr><td>microSD</td><td>FAT or exFAT. Screenshots and firmware images go in the root directory. Settings and presets go in /Settings/.</td></tr>
+<tr><td>USB</td><td>CDC virtual serial port for PC control and mass storage for microSD access</td></tr>
+<tr><td>Firmware update</td><td>STM32 system DFU bootloader</td></tr>
+<tr><td>Power</td><td>USB power and charging, internal rechargeable battery</td></tr></table></div>
+<h3>Which calibration do I need?</h3>
+<div class="table"><table>
+<tr><th>Task</th><th>Required data</th></tr>
+<tr><td>Antennas, filters and cable loss</td><td>Use the main SOLT calibration for the operating span, point count and output power. Load C0 or a file from /Calibration/.</td></tr>
+<tr><td>Length, velocity factor and TDR</td><td>Use the cable calibration on the microSD card. It also supplies the automatic S11 length estimate in Cable Loss.</td></tr>
+<tr><td>Inductance and capacitance</td><td>Run the dedicated LC OSL calibration and compensate the adapter contacts. Repeat the procedure after changing adapters.</td></tr></table></div>
+<h3>Before you start</h3>
+<p>Choose the working span. Check the point count and output power under <strong>Settings → Sweep</strong>. Check <strong>Sweep Points</strong> separately in the measurement menu.</p>
+<p>Breeze is under active development. Labels and menu behavior may change between builds. If the instrument differs from this guide, follow the display and the release notes for your version.</p>
+</section>
+<section id="s6"><h2>Profi mode</h2>
+<p>Tap <strong>Profi</strong> to open the classic NanoVNA interface. Use SD CARD for S1P/S2P export. Select <strong>BACK</strong> in the main Profi menu to return to Breeze. See the separate NanoVNA guide for the classic controls.</p>
+</section>
+<section id="s7"><h1>Chapter 2. Home screen, controls and frequency ranges</h1>
+</section>
+<section id="s8"><h2>Home screen</h2>
+<p>When the analyzer starts, the Measurements screen appears. The upper right corner shows the battery percentage. Nine buttons occupy a three-by-three grid in the center.</p>
+<button class="shot" data-shot="0"><img src="images/00.png" width="480" height="320" alt="Home screen" loading="lazy"><b>⤢</b></button>
+<div class="table"><table>
+<tr><th>Row</th><th>Button</th><th>Function</th></tr>
+<tr><td>1</td><td>Frequency response</td><td>Set up a plot of S21 log magnitude with an optional second S11 or S21 trace.</td></tr>
+<tr><td>1</td><td>Antenna SWR</td><td>Choose the SWR settings, then open Antenna Tune.</td></tr>
+<tr><td>1</td><td>Antenna analysis</td><td>Choose R + X, SWR + X, |Z| + Phase or Smith chart.</td></tr>
+<tr><td>2</td><td>Multi Band SWR</td><td>Choose the bands to scan in sequence and start the sweep.</td></tr>
+<tr><td>2</td><td>Cable tools</td><td>Open Cable Analysis, Cable TDR or Cable Loss.</td></tr>
+<tr><td>2</td><td>LC Meter</td><td>Go directly to the measurement screen. Perform LC calibration and fixture compensation before first use.</td></tr>
+<tr><td>3</td><td>Settings</td><td>Open global instrument settings.</td></tr>
+<tr><td>3</td><td>Files</td><td>Browse screenshots in the root directory of the microSD card.</td></tr>
+<tr><td>3</td><td>Profi</td><td>Open the classic NanoVNA interface.</td></tr></table></div>
+<p>Tap a button or move the jog switch up or down to highlight it, then press the switch. When you return from a measurement, the corresponding home screen button usually remains highlighted.</p>
+</section>
+<section id="s9"><h2>Touchscreen, jog switch and menus</h2>
+<p>• Touch is the primary way to operate Breeze. Tap home screen buttons, menu entries, bottom buttons, traces, list rows and controls in the USB dialog.</p>
+<p>• Move the jog switch up or down to shift the menu highlight, move a marker on a graph or select a band in a list. Press to confirm or open the selection.</p>
+<p>• In a mode setup menu, tap Plot to begin measuring. Back returns to the previous level. In submenus it is usually at the lower left.</p>
+<p>• On most graphs, move M1 by touching the trace or moving the jog switch. The following chapters explain how each mode handles touch input.</p>
+<p>• In Antenna Tune, use only the jog switch to change the target frequency. Touching the trace does not move the target marker.</p>
+<p>• Many settings are written to the mode profile only when you tap Plot or Apply. Confirm your changes before leaving the menu.</p>
+<p>• During a sweep the instrument may finish the current batch of measurements before responding. Allow screenshot and calibration file writes to finish.</p>
+<p>Enter a frequency on the keypad and tap <strong>kHz</strong>, <strong>MHz</strong> or <strong>GHz</strong>. For 14.2 MHz, enter 14.2 and tap <strong>MHz</strong>. If the analyzer rejects the value, check the selected unit and frequency limits.</p>
+</section>
+<section id="s10"><h2>Status, saving and memory</h2>
+<p>Measurement screens usually show calibration status near the top center and the battery percentage at the upper right.</p>
+<div class="table"><table>
+<tr><th>Status</th><th>Meaning</th></tr>
+<tr><td>CAL OK</td><td>The sweep limits, point count and output power match the loaded calibration exactly. Correction is enabled.</td></tr>
+<tr><td>CAL INT</td><td>The sweep is within the calibration limits. The limits or point count differ, or the interpolation flag is set. See Chapter 7.</td></tr>
+<tr><td>CAL OFF</td><td>No usable calibration data is available or correction is disabled. Use readings for qualitative checks only.</td></tr>
+<tr><td>CAL PWR</td><td>Output power differs from the saved setting. Correction is unreliable. Restore the original power or recalibrate.</td></tr>
+<tr><td>CAL CA</td><td>A red background usually indicates missing or invalid cable calibration data. Cable Analysis and TDR show CAL OK once the dedicated calibration is valid. In Cable Loss, a warning about the calibration pair takes priority even when a valid main calibration still allows total loss in dB to be displayed.</td></tr></table></div>
+<p>Main calibration (C0 or SD) and the dedicated cable and LC calibrations are independent. See Chapters 7, 5 and 6.</p>
+<h3>Saving screenshots</h3>
+<p>Save writes a BMP image to the root of the microSD card. It is available on the antenna tuning screen and the frequency response, antenna analysis, cable and LC plots. In Multi Band SWR, open a single band first. Without a card, an error message appears. To view screenshots, tap Files on the home screen.</p>
+<p>• The list shows screenshots in the root directory.</p>
+<p>• The bottom controls are Delete, previous page (&lt;), next page (&gt;) and exit (X).</p>
+<p>• This browser does not load S1P/S2P data, calibrations or firmware images.</p>
+<h3>Saving measurement data</h3>
+<p>To save S1P/S2P files, open the classic SD menu in Profi. The dedicated Breeze screens do not export Touchstone files.</p>
+<h3>Trace memory</h3>
+<p>In Frequency response, Antenna analysis and Cable TDR, Memory stores a trace in RAM for comparison with the live sweep. It is not written to the card. Store it again after clearing memory, switching modes or restarting. The frequency response menu lets you select a trace, toggle its display or clear memory.</p>
+</section>
+<section id="s11"><h2>Bands and sweep limits</h2>
+<p>In Cable Loss, use Frequency range. In other modes that support band selection, open Bands / range. Choose one or more bands from /Settings/bands.ini, expand the range by a percentage, enter Start and Stop manually or enable amateur-band shading. Tap Apply to confirm.</p>
+</section>
+<section id="s12"><h2>Selecting bands from the list</h2>
+<p>Open <strong>Bands / range</strong> in the measurement menu. Tap <strong>Bands</strong> to open the list. The names and frequencies come from /Settings/bands.ini.</p>
+<button class="shot" data-shot="1"><img src="images/01.png" width="480" height="320" alt="Selecting bands from the list" loading="lazy"><b>⤢</b></button>
+<p>1. Tap a band to select it. Tap it again to deselect it. To select several bands, tap each one and use <strong>Next page</strong> as needed.</p>
+<p>2. Tap <strong>Clean</strong> to clear the selection. This leaves bands.ini unchanged. Tap <strong>Back</strong> to return to the range editor.</p>
+<button class="shot" data-shot="2"><img src="images/02.png" width="480" height="320" alt="Selecting bands from the list" loading="lazy"><b>⤢</b></button>
+<p>3. Check <strong>Start</strong> and <strong>Stop</strong>. In the example, expanding the 20 m band by 30% gives a sweep from 9.800 to 18.655 MHz. Shading identifies the original 14.000–14.350 MHz band.</p>
+<p>4. Read the second line of <strong>Apply</strong>. The example predicts interpolation. Tap <strong>Apply</strong> to accept the limits or <strong>Cancel</strong> to discard the changes.</p>
+<h3>Band editor controls</h3>
+<div class="table"><table>
+<tr><th>Control</th><th>Function</th></tr>
+<tr><td>Bands</td><td>Switch between quick bands and the full list, clear the selection, go to the next page or return. Selected bands are highlighted.</td></tr>
+<tr><td>Expansion</td><td>Extend the range by a percentage of the absolute frequency at each boundary.</td></tr>
+<tr><td>Show bands</td><td>Overlay amateur-band shading and labels. Shading normally applies to wavelength names such as 20m and 70cm.</td></tr>
+<tr><td>Start / Stop</td><td>Enter the lower and upper limits directly. You do not need to select a band after entering them.</td></tr>
+<tr><td>Back / Cancel / Apply</td><td>Leave the editor, discard changes or confirm the range. Tap Apply to save your changes.</td></tr></table></div>
+<div class="warn">Expansion uses the absolute frequency at each edge. With the 20 m band alone (14.000–14.350 MHz), 30% expansion gives approximately 9.800–18.655 MHz. This is much wider than adding 30% of the bandwidth at each end. For everyday use, try 0% or a small value such as 5–10% to avoid unnecessary scanning and interpolation over a wider range.</div>
+<p>The Apply button previews the calibration status for the proposed range. It may warn of invalid input or an invalid range, or report one of the following conditions.</p>
+<p>• Cal will turn off. The new limits extend outside the calibrated range. Applying them disables correction. Recalibrate before taking quantitative measurements.</p>
+<p>• Uncalibrated. No usable main calibration is available.</p>
+<p>• Cal power differs. The current output power differs from the calibration setting.</p>
+<p>• Cal exact. The limits and point count match the calibration grid. Cal interpolated indicates a different grid within the calibrated range.</p>
+<p>Breeze reads names, limits and quick-list membership from /Settings/bands.ini. You cannot add or edit definitions on the instrument. Edit the file on a PC, save it in /Settings/, reinsert the card and restart. At startup, Breeze tries to create a default bands.ini if the file is missing. A format error may cause it to use the built-in bands. See Appendix B.</p>
+</section>
+<section id="s13"><h2>Sweep points</h2>
+<p>Breeze has two separate settings called Sweep Points.</p>
+<p>• In a mode setup menu, cycle through 51, 101, 201, 301 and 401 points. Tap Plot or Apply to save the value for that mode. This changes measurement density while leaving the stored calibration grid intact.</p>
+<p>• Settings → Sweep → Sweep Points sets the number of points for main calibration. The wizard temporarily uses this value while measuring the standards. Each mode returns to its own point count when you leave calibration.</p>
+<div class="warn">When the measurement grid differs from the calibration grid, Breeze attempts interpolation and indicates it at the top. This is useful for quick checks within the calibrated range. For precision work or measurements near the limits, recalibrate with the same range and point count you will use for the measurement.</div>
+<p>The frequency limits, point count, graph selection and calibration options form part of a mode profile. Breeze saves the profile when you tap Plot or Apply in the band editor and restores it when you next enter the mode. A valid /Settings/profiles.bin on the card takes priority. Without a card, Breeze uses internal flash. Saving a profile does not change the calibration data.</p>
+</section>
+<section id="s14"><h1>Chapter 3. Antenna measurements</h1>
+<p>Use Antenna SWR to tune a single band, Multi Band SWR to compare several bands and Antenna analysis to inspect impedance and matching. All three measure S11 at CH0 and use the main calibration.</p>
+</section>
+<section id="s15"><h2>Antenna SWR</h2>
+<p>Tap Antenna SWR on the home screen to open its setup menu.</p>
+<button class="shot" data-shot="3"><img src="images/03.png" width="480" height="320" alt="Antenna SWR" loading="lazy"><b>⤢</b></button>
+<div class="table"><table>
+<tr><th>Item</th><th>Function</th></tr>
+<tr><td>Bands / range</td><td>Select a band or enter the limits manually. See Chapter 2.</td></tr>
+<tr><td>SWR scale</td><td>Set the upper limit of the vertical axis to Auto, 2.0, 3.0, 5.0 or 10.0.</td></tr>
+<tr><td>SWR limit</td><td>Set the threshold for judging the match and calculating bandwidth. Choose 1.5, 2.0, 2.5 or 3.0.</td></tr>
+<tr><td>Sweep Points</td><td>Select 51, 101, 201, 301 or 401 points for this mode.</td></tr>
+<tr><td>Calibration</td><td>Open the main calibration menu to start, save, reset or load a calibration.</td></tr>
+<tr><td>Back</td><td>Return to the home screen.</td></tr>
+<tr><td>Plot</td><td>Open Antenna Tune and start scanning.</td></tr></table></div>
+<p>Tap Plot to open the tuning screen.</p>
+<button class="shot" data-shot="4"><img src="images/04.png" width="480" height="320" alt="Antenna SWR" loading="lazy"><b>⤢</b></button>
+<p>The large number on the left shows the SWR at the target frequency indicated by yellow marker M1. The right side displays the following readings.</p>
+<div class="table"><table>
+<tr><th>Reading</th><th>Meaning</th></tr>
+<tr><td>Best SWR</td><td>Lowest SWR found in the sweep. White marker M2 shows its frequency. The example reads 1.10 at 14.670250 MHz.</td></tr>
+<tr><td>2:1 bandwidth</td><td>Continuous usable bandwidth around the minimum within the selected limit, here 2:1. The label follows the threshold, for example 2.5:1 bandwidth when set to 2.5.</td></tr>
+<tr><td>Band edges</td><td>SWR at the lower and upper edges of the selected band. Usually available for a single band. Manual limits or multiple bands may produce “---”.</td></tr>
+<tr><td>Target frequency</td><td>At 14.227500 MHz, the large digits on the left show 2.00 at M1. The minimum of 1.10 on the right refers to a different frequency.</td></tr></table></div>
+<p>The bar below the trace suggests an adjustment such as “Lengthen by about 3.1% / minimum 442.750 kHz above target” or “Shorten by …% / minimum … below target”. The suggestion depends on the position of the SWR minimum relative to the target frequency. It is a rough guide for quick tuning. Use antenna analysis for a full assessment.</p>
+<h3>Buttons at the bottom of Antenna Tune</h3>
+<p>• Back returns to Antenna SWR setup. Tap Back again to return to the home screen.</p>
+<p>• Bands opens the band editor so you can select a different band or change the limits.</p>
+<p>• Zoom cycles through ×1, ×2 and ×4, centering the frequency axis on M1. The sweep stays within the original range.</p>
+<p>• Save records the current screen as a BMP image.</p>
+<h3>Tuning procedure</h3>
+<p>1. Select the band or range, SWR scale and SWR limit. Tap Plot.</p>
+<p>2. Move the target marker M1 up or down with the jog switch. It snaps to the nearest sweep point. The target frequency and large SWR reading update together. Touching the trace does not move the target marker.</p>
+<p>3. Check the minimum SWR, bandwidth, band-edge readings and tuning advice. Use Zoom for a closer look near the target or Bands to change the limits.</p>
+<p>4. If the SWR minimum is close to the target and the 2:1 bandwidth includes the target frequency, the match is usually usable. Consider the feed line, balun and actual installation before making a final judgment.</p>
+<p>5. Tap Save to capture the screen. Return home or repeat the adjustment.</p>
+<div class="warn">The readings depend on the main calibration, test lead and adapters. Calibrate at the end of the actual feed line or at a reference plane whose effect you understand. Changing cable length or adapters after calibration changes the readings.</div>
+</section>
+<section id="s16"><h2>Multi Band SWR</h2>
+<p>Use this mode to compare several amateur bands quickly. The setup menu resembles Antenna SWR and includes Bands / range, SWR scale, SWR limit, Sweep Points, Calibration, Back and Plot.</p>
+<button class="shot" data-shot="5"><img src="images/05.png" width="480" height="320" alt="Multi Band SWR" loading="lazy"><b>⤢</b></button>
+<p>Tap Plot to scan the selected bands in sequence. The analyzer updates each row once it finishes scanning that band.</p>
+<p>• The screen shows up to six rows. Use Up and Down to scroll through longer lists.</p>
+<p>• Each row contains the band name, a five-segment color indicator, the SWR value and the frequency of the best match.</p>
+<p>• An SWR of 5.0 or above is shown as HIGH. Bands awaiting their first result show “---”.</p>
+<p>• The background highlights the band being scanned. A border marks the selected row.</p>
+<p>• Each band is scanned between its original limits in bands.ini. Expansion does not widen individual bands in this list. It primarily affects the combined range in single-band operation.</p>
+<h3>The four bottom buttons</h3>
+<div class="table"><table>
+<tr><th>Button</th><th>Action</th></tr>
+<tr><td>Back</td><td>Stop continuous scanning, return to Multi Band SWR setup and restore the previous combined range.</td></tr>
+<tr><td>Up / Down</td><td>Move the selection through the list. The jog switch performs the same action.</td></tr>
+<tr><td>Open</td><td>Inspect the selected band. Tapping the selected row again also opens it.</td></tr></table></div>
+<p>Tap a row once to select it. Tap it again or tap Open to tune that band. Alternatively, move the jog switch up or down and press to open. Back in the single-band view returns to the list. Leave the scan running to compare the bands over repeated sweeps.</p>
+</section>
+<section id="s17"><h2>Reading the Multi Band SWR results</h2>
+<button class="shot" data-shot="6"><img src="images/06.png" width="480" height="320" alt="Reading the Multi Band SWR results" loading="lazy"><b>⤢</b></button>
+<p>The analyzer is scanning 40 m. The blue background moves automatically. The yellow outline stays on the selected 80 m row, where the minimum SWR is 1.35 at 3.650 MHz.</p>
+<h3>Reading the bar indicator</h3>
+<div class="table"><table>
+<tr><th>Minimum SWR</th><th>Indicator</th></tr>
+<tr><td>1.00–1.20</td><td>5 segments</td></tr>
+<tr><td>1.21–1.50</td><td>4 segments</td></tr>
+<tr><td>1.51–2.00</td><td>3 segments</td></tr>
+<tr><td>2.01–2.50</td><td>2 segments</td></tr>
+<tr><td>2.51–3.00</td><td>1 segment</td></tr>
+<tr><td>3.01–4.99</td><td>No active segments. The numerical result remains visible.</td></tr>
+<tr><td>5.00 or higher</td><td>HIGH, as shown for 10 m.</td></tr></table></div>
+<h3>From the overview to antenna tuning</h3>
+<p>1. Move the outline with the jog switch or <strong>Up</strong> and <strong>Down</strong>. Wait for the selected row to update. Three dashes mean that no result is available yet.</p>
+<p>2. Press the jog switch or tap <strong>Open</strong>. In Antenna Tune, set M1 to the operating frequency. The large digits show SWR at M1. The list shows the minimum for the entire band.</p>
+<p>3. Tap <strong>Back</strong> to return to the list. After adjusting the antenna, allow a full scan of all selected bands before comparing results.</p>
+<div class="warn">If prompted to choose bands in Bands / range, you have entered manual limits or have no bands selected. Return to the editor, select at least one amateur band from the list and tap Plot again. Multi Band SWR needs band definitions. Entering only Start and Stop is insufficient.</div>
+</section>
+<section id="s18"><h2>Antenna analysis</h2>
+<p>Use this mode to see how the match changes with frequency and to locate resonance and minimum SWR. The menu includes Bands / range, Graph, Analysis, Sweep Points, Calibration, Back and Plot.</p>
+<button class="shot" data-shot="7"><img src="images/07.png" width="480" height="320" alt="Antenna analysis" loading="lazy"><b>⤢</b></button>
+<h3>Graph types</h3>
+<p>Tap Graph to cycle through four views.</p>
+<div class="table"><table>
+<tr><th>Graph</th><th>What it shows</th></tr>
+<tr><td>R + X</td><td>Resistance R and reactance X versus frequency. The left axis normally shows resistance and the right axis shows reactance.</td></tr>
+<tr><td>SWR + X</td><td>SWR and reactance together so you can compare changes in matching and reactance.</td></tr>
+<tr><td>|Z| + Phase</td><td>Impedance magnitude and phase versus frequency.</td></tr>
+<tr><td>Smith chart</td><td>The S11 trace on a complex impedance grid. Use it to inspect the position of the match and the size of the loops.</td></tr></table></div>
+<p>Analysis offers OFF, Resonance, Min SWR and RES + MIN. When enabled, the analyzer automatically marks resonance, minimum SWR or both. The bottom button and the readout area indicate the selected analysis. Read the results from the top status bar, the M1 values and the markers on the graph.</p>
+<button class="shot" data-shot="8"><img src="images/08.png" width="480" height="320" alt="Antenna analysis" loading="lazy"><b>⤢</b></button>
+<p>In the R + X example, yellow indicates resistance and cyan indicates reactance. The M1 values and frequency appear on the right. The second button at the bottom cycles through analysis modes. Markers and readouts in the lower corners show values for M1 or the automatic markers.</p>
+<p>• Touch the trace or move the jog switch up or down to reposition M1. The readouts and analysis markers update.</p>
+<p>• Tap Analysis to cycle through OFF → Resonance → Min SWR → RES + MIN. This button is absent from the Smith chart.</p>
+<p>• Memory opens the same trace memory menu used in Frequency response. Save captures the screen.</p>
+<p>• In Antenna analysis the second bottom button controls analysis. In Frequency response it controls zoom. To change the frequency limits here, return to Bands / range.</p>
+</section>
+<section id="s19"><h2>Selecting a pair of traces</h2>
+<p>In <strong>Antenna analysis</strong>, tap <strong>Graph</strong> until the desired pair appears, then tap <strong>Plot</strong>. M1 is at the same frequency in both examples. Read the yellow trace on the left axis and the blue trace on the right.</p>
+<h3>SWR + X</h3>
+<button class="shot" data-shot="9"><img src="images/09.png" width="480" height="320" alt="Selecting a pair of traces" loading="lazy"><b>⤢</b></button>
+<p>Find the minimum of the yellow trace and check X at that frequency. Move M1 to the zero crossing of the blue trace and compare SWR. If the points are close, display RES and MIN together.</p>
+<h3>|Z| + Phase</h3>
+<button class="shot" data-shot="10"><img src="images/10.png" width="480" height="320" alt="Selecting a pair of traces" loading="lazy"><b>⤢</b></button>
+<p>At M1 the impedance magnitude is about 66 Ω and the phase is negative. To view R and X separately at that frequency, tap the M1 readout in the lower right. Check the frequency at the top of the details screen.</p>
+</section>
+<section id="s20"><h2>Automatic indicators and the manual marker</h2>
+<button class="shot" data-shot="11"><img src="images/11.png" width="480" height="320" alt="Automatic indicators and the manual marker" loading="lazy"><b>⤢</b></button>
+<p>Tap <strong>Analysis</strong> on the bottom bar to cycle through the options. The button shows the current mode. Leave M1 at the operating frequency to compare it with the automatically detected points.</p>
+<div class="table"><table>
+<tr><th>Mode</th><th>What to check</th></tr>
+<tr><td>OFF</td><td>Only the manual marker readings are shown.</td></tr>
+<tr><td>Resonance</td><td>Read the frequency beside RES. Check that the sweep covers the zero crossing of X.</td></tr>
+<tr><td>Min SWR</td><td>Read the frequency of the best match in the current span beside MIN.</td></tr>
+<tr><td>RES + MIN</td><td>Both indicators appear on the graph. If they overlap, compare the numerical frequencies on the left.</td></tr></table></div>
+<h3>Reading the example</h3>
+<p>At M1, 14.2275 MHz, the analyzer reports R = 55 Ω and X ≈ −36.86 Ω. RES and MIN lie to the right. Resonance is near 14.671 MHz and the minimum SWR is near 14.670 MHz.</p>
+<p>For a closer look, return to setup, narrow the span around both points and repeat the sweep. Check calibration status. The number of digits displayed does not establish measurement accuracy.</p>
+</section>
+<section id="s21"><h2>Comparing impedance before and after tuning</h2>
+<p>Open R + X and wait for a complete sweep. Tap <strong>Memory</strong>. Choose the quantity you want to compare as you adjust the antenna.</p>
+<button class="shot" data-shot="12"><img src="images/12.png" width="480" height="320" alt="Comparing impedance before and after tuning" loading="lazy"><b>⤢</b></button>
+<p>Memory is empty here. Tap <strong>Store</strong> under Resistance to save R or under Reactance to save X. The center button identifies the stored quantity.</p>
+<button class="shot" data-shot="13"><img src="images/13.png" width="480" height="320" alt="Comparing impedance before and after tuning" loading="lazy"><b>⤢</b></button>
+<p>In this example, resistance is stored. Tap <strong>Back</strong> and adjust the antenna. Compare the live and stored traces at the same frequency. Tap <strong>Memory: ON</strong> to hide the stored trace temporarily. Use <strong>Clear Memory</strong> to delete it.</p>
+</section>
+<section id="s22"><h2>Smith chart and antenna details</h2>
+<button class="shot" data-shot="14"><img src="images/14.png" width="480" height="320" alt="Smith chart and antenna details" loading="lazy"><b>⤢</b></button>
+<p>Select a point on the S11 trace. The frequency, resistance R and reactance X at M1 appear on the right. Tap these readings to open <strong>Antenna details</strong>. On other antenna plots, tap the M1 readout in the lower right.</p>
+<button class="shot" data-shot="15"><img src="images/15.png" width="480" height="320" alt="Smith chart and antenna details" loading="lazy"><b>⤢</b></button>
+<div class="table"><table>
+<tr><th>Parameter</th><th>Reading at M1 (14.2275 MHz)</th></tr>
+<tr><td><strong>SWR</strong></td><td>The standing wave ratio is 2.00.</td></tr>
+<tr><td><strong>Return loss</strong></td><td>Return loss is 9.52 dB.</td></tr>
+<tr><td><strong>Resistance (R)</strong></td><td>The real part of impedance is 55 Ω.</td></tr>
+<tr><td><strong>Reactance (X)</strong></td><td>The imaginary part of impedance is −36.85 Ω.</td></tr>
+<tr><td><strong>|Impedance|</strong></td><td>The impedance magnitude |Z| is 66.2 Ω.</td></tr>
+<tr><td><strong>Impedance phase</strong></td><td>The phase angle of the impedance is −33.82°.</td></tr>
+<tr><td><strong>Series equivalent</strong></td><td>The equivalent series capacitance at this frequency is 304 pF.</td></tr>
+<tr><td><strong>Reactance type</strong></td><td>With X &lt; 0, the display reads Capacitive.</td></tr></table></div>
+<p>The sweep pauses while you view M1 details. Tap <strong>Back</strong> to return to the plot.</p>
+</section>
+<section id="s23"><h2>Using the Smith chart</h2>
+<p>In <strong>Antenna analysis</strong>, tap <strong>Graph</strong> until Smith chart appears. Tap <strong>Plot</strong>. Analysis is unavailable in this view.</p>
+<button class="shot" data-shot="16"><img src="images/16.png" width="480" height="320" alt="Using the Smith chart" loading="lazy"><b>⤢</b></button>
+<p>Touch the trace to select the nearest measured point. If several sections of the trace pass through the same area, check the frequency on the right and fine-tune M1 with the jog switch.</p>
+<button class="shot" data-shot="17"><img src="images/17.png" width="480" height="320" alt="Using the Smith chart" loading="lazy"><b>⤢</b></button>
+<p>Touch the lower part of the chart to show the controls. After about five seconds without a touch, the buttons disappear and the frequency limits become visible again.</p>
+<p>• <strong>Memory</strong> opens the menu for storing complex S11. <strong>Save</strong> records a screenshot on the microSD card.</p>
+<p>• Tap the numerical readout on the right to inspect the point. Check the position of M1 when you return to the chart.</p>
+</section>
+<section id="s24"><h2>Recommendations</h2>
+<p>1. Use Multi Band SWR to identify the bands of interest. Open each one separately for tuning.</p>
+<p>2. To assess resonance or matching, select R + X or Smith chart. Observe resistance and reactance together.</p>
+<p>3. Enable Analysis and move M1 near the target. Record the resonant frequency, minimum SWR and the frequency at which that minimum occurs.</p>
+<p>4. Open Antenna details for more readings. If the results are unexpected, check calibration, test leads, connectors and output power before adjusting the antenna.</p>
+<p>5. Save a screenshot. To keep the trace data, switch to Profi and save an S1P file.</p>
+</section>
+<section id="s25"><h1>Chapter 4. Frequency response and filters</h1>
+<p>Frequency response displays S21 transmission and the input match derived from S11. Use it for two-port devices such as filters and amplifiers or to compare the input and output of attenuators and cables. All measurements use the main calibration. For S21, CH0 supplies the stimulus and CH1 receives the signal.</p>
+</section>
+<section id="s26"><h2>Setup and graph selection</h2>
+<p>Tap Frequency response on the home screen.</p>
+<button class="shot" data-shot="18"><img src="images/18.png" width="480" height="320" alt="Setup and graph selection" loading="lazy"><b>⤢</b></button>
+<div class="table"><table>
+<tr><th>Item</th><th>Function</th></tr>
+<tr><td>Bands / range</td><td>Select a band or enter start and stop frequencies manually.</td></tr>
+<tr><td>Graph</td><td>Display S21 log magnitude alone or with a second trace.</td></tr>
+<tr><td>Filter analysis</td><td>Select OFF, BPF, LPF, HPF or BSF.</td></tr>
+<tr><td>Sweep Points</td><td>Choose 51, 101, 201, 301 or 401 points for this mode.</td></tr>
+<tr><td>Calibration</td><td>Open the main calibration menu.</td></tr>
+<tr><td>Back</td><td>Return to the home screen.</td></tr>
+<tr><td>Plot</td><td>Open the frequency response graph.</td></tr></table></div>
+<h3>Graph selection order</h3>
+<div class="table"><table>
+<tr><th>Graph</th><th>Traces</th></tr>
+<tr><td>S21 LogMag</td><td>S21 log magnitude only. One trace and one vertical axis.</td></tr>
+<tr><td>S21 LogMag + S11 SWR</td><td>S21 on the left axis and SWR derived from S11 on the right.</td></tr>
+<tr><td>S21 LogMag + S11 LogMag</td><td>S21 magnitude on the left axis and S11 magnitude on the right.</td></tr>
+<tr><td>S21 LogMag + S21 Phase</td><td>S21 magnitude on the left axis and S21 phase on the right.</td></tr></table></div>
+<p>Filter analysis offers OFF, band-pass, low-pass, high-pass and band-stop. This overlay is specific to Frequency response. The Analysis button in Antenna analysis has a different set of functions.</p>
+</section>
+<section id="s27"><h2>Frequency response with one or two scales</h2>
+<p>In <strong>Frequency response</strong>, select <strong>Graph</strong>, then <strong>Plot</strong>. This page and the next show four views of a single test model over 10–30 MHz.</p>
+<h3>S21 LogMag</h3>
+<button class="shot" data-shot="19"><img src="images/19.png" width="480" height="320" alt="Frequency response with one or two scales" loading="lazy"><b>⤢</b></button>
+<p>A single trace makes it easier to find peak transmission. Touch the region of interest, then use the jog switch to step through adjacent points. Read the frequency and level in the lower right.</p>
+<h3>S21 LogMag + S11 SWR</h3>
+<button class="shot" data-shot="20"><img src="images/20.png" width="480" height="320" alt="Frequency response with one or two scales" loading="lazy"><b>⤢</b></button>
+<p>Read the blue trace against the right axis. Both M1 readings refer to the same frequency. Move the marker into the passband and check whether maximum transmission coincides with minimum input SWR.</p>
+</section>
+<section id="s28"><h2>Reflection and phase on the second axis</h2>
+<h3>S21 LogMag + S11 LogMag</h3>
+<button class="shot" data-shot="21"><img src="images/21.png" width="480" height="320" alt="Reflection and phase on the second axis" loading="lazy"><b>⤢</b></button>
+<p>Both traces use decibels, but the vertical scales can differ. Compare the two readings at M1. An intersection of the traces does not necessarily mean the levels are equal.</p>
+<h3>S21 LogMag + S21 Phase</h3>
+<button class="shot" data-shot="22"><img src="images/22.png" width="480" height="320" alt="Reflection and phase on the second axis" loading="lazy"><b>⤢</b></button>
+<p>The right scale shows phase in degrees. Place M1 where the phase changes rapidly. Tap <strong>Zoom</strong> and wait for the analyzer to sweep the narrower span.</p>
+<p><strong>Filter analysis</strong> uses S21 magnitude regardless of the second trace. Select OFF in the setup menu to remove the automatic indicators.</p>
+</section>
+<section id="s29"><h2>Filter analysis</h2>
+<p>The analyzer identifies the passband and cutoff frequencies from the current S21 trace. The analysis uses only S21 magnitude in Frequency response. It requires a completed sweep with valid data. Choose the filter type and tap Plot. Results appear on the left of the graph.</p>
+<p>• Band-pass filter (BPF). The lower and upper cutoff frequencies and passband width are displayed.</p>
+<p>• Band-stop filter (BSF). The two edges and the width describe the rejection band.</p>
+<p>• Low-pass filter (LPF) or high-pass filter (HPF). A single cutoff frequency is shown in the field labeled Center.</p>
+<p>• OFF. The analysis overlay is hidden. The trace and M1 remain visible.</p>
+<p>The algorithm looks for crossings 3 dB below the passband peak. Values and marker positions depend on the sweep limits, point count and actual filter response. If the sweep covers too little of the passband or stopband, the trace is noisy or the peak is poorly defined, the analyzer may fail to locate a cutoff. Widen the sweep, increase the point count or reduce noise and repeat the measurement.</p>
+<h3>Band-pass filter example</h3>
+<p>The project documentation gives the following measured results. The graph on the next page uses the same data, taken from 2 to 5 MHz with 201 points.</p>
+<div class="table"><table>
+<tr><th>Result</th><th>Value</th></tr>
+<tr><td>S21 at M1</td><td>−2.81 dB at 3.545 MHz</td></tr>
+<tr><td>Lower cutoff (3 dB)</td><td>2.657 MHz</td></tr>
+<tr><td>Upper cutoff (3 dB)</td><td>4.242 MHz</td></tr>
+<tr><td>3 dB bandwidth</td><td>1.585 MHz</td></tr></table></div>
+<div class="warn">The analysis estimates the 3 dB points relative to the peak. It does not automatically remove the effects of fixtures, cables or matching networks. Place the calibration reference planes at the filter connections. Keep the measurement conditions identical when comparing filters.</div>
+</section>
+<section id="s30"><h2>Graph controls, scales and memory</h2>
+<button class="shot" data-shot="23"><img src="images/23.png" width="480" height="320" alt="Graph controls, scales and memory" loading="lazy"><b>⤢</b></button>
+<p>The first trace name appears at the top left. The second appears at the top right, which is blank for a single trace. A memory label appears in the center when a stored trace is visible. The bottom buttons are Back, Zoom, Save and Memory.</p>
+<p>• Move M1 by touching the trace or moving the jog switch. The bottom right shows the M1 frequency and the current trace value.</p>
+<p>• Zoom cycles through ×1, ×2 and ×4. It narrows the span around M1 and starts a new sweep over the narrower span. Calibration data stays unchanged. Returning to ×1 restores the original range.</p>
+<p>• Back returns to Frequency response setup. Tap Plot to start again.</p>
+<p>• Save writes a BMP screenshot to the root of the microSD card.</p>
+<p>• Memory opens a menu to store a live trace, toggle its display, return or clear memory. Select the trace to store by name.</p>
+<h3>Scale menu</h3>
+<p>Tap an empty area of the left or right scale. Choose the default scale, automatic maximum, automatic minimum or automatic minimum and maximum. Tap Apply to save the scaling method for the current graph. Back without applying cancels the selection. A single-trace graph has no right axis or right scale menu. Breeze restores the selected scale when you next open the graph.</p>
+<h3>Comparing traces</h3>
+<p>Store the first trace, change the device under test, adjust the match or repeat the sweep. Toggle Memory on and off to compare the results. The trace remains in RAM until you clear it, change modes or restart. It is not written to SD. Frequency limits, point count and graph type must match for the overlay to work.</p>
+</section>
+<section id="s31"><h2>Vertical scales and trace memory</h2>
+<p>Touch the left scale for S21 or the right scale for the second trace. The example shows the S21 scale menu.</p>
+<button class="shot" data-shot="24"><img src="images/24.png" width="480" height="320" alt="Vertical scales and trace memory" loading="lazy"><b>⤢</b></button>
+<div class="table"><table>
+<tr><th>Button</th><th>Action</th></tr>
+<tr><td>Default</td><td>Restore the standard scale limits.</td></tr>
+<tr><td>Auto Max</td><td>Adjust the upper limit automatically.</td></tr>
+<tr><td>Auto Min</td><td>Adjust the lower limit automatically.</td></tr>
+<tr><td>Auto Min Max</td><td>Fit both limits to the measured values.</td></tr></table></div>
+<p>Tap <strong>Apply</strong> to confirm or <strong>Back</strong> to cancel. Vertical scale adjustments preserve the frequency limits. <strong>Zoom</strong> changes the horizontal sweep span.</p>
+<h3>Comparing two measurements</h3>
+<p>1. Wait for a complete sweep and tap <strong>Memory</strong>. Tap <strong>Store</strong> below the name of the desired quantity. The first line identifies the trace.</p>
+<p>2. Return to the graph and change the device under test. Keep the span, point count and graph type unchanged. Compare the new trace with the stored one.</p>
+<p>3. Reopen the menu. Toggle Memory: ON and Memory: OFF to show or hide the stored trace. <strong>Clear Memory</strong> deletes it.</p>
+<div class="warn">Tap <strong>Save</strong> on the graph to capture the result. A BMP file remains available after power-off, but it cannot be loaded as a trace for comparison.</div>
+<h3>Readings and limitations</h3>
+<p>Quantitative readings of S21 and S11 log magnitude, S11 SWR and S21 phase require a valid main calibration. S21 insertion loss and gain are given in dB. S11 SWR is valid only for values ≥ 1. CAL INT means the analyzer uses interpolated corrections within the calibrated range. For precision work, recalibrate with matching limits and point count.</p>
+<p>For S1P/S2P files, open the classic SD card menu in Profi. Save on the Frequency response screen captures a screenshot only.</p>
+</section>
+<section id="s32"><h1>Chapter 5. Cable tools</h1>
+<p>The Cable tools menu offers three dedicated measurement screens.</p>
+<div class="table"><table>
+<tr><th>Screen</th><th>Purpose</th><th>Calibration required</th></tr>
+<tr><td>Cable Analysis</td><td>Measure length from a known velocity factor (VF) or VF from a known length. Read delay, electrical length and estimated characteristic impedance.</td><td>Dedicated cable calibration.</td></tr>
+<tr><td>Cable TDR</td><td>Display the S11 time-domain impulse response against distance. Locate connectors, breaks and impedance changes.</td><td>Dedicated low- and high-frequency cable calibration. UHF is optional.</td></tr>
+<tr><td>Cable Loss</td><td>Measure attenuation by S11 reflection or S21 transmission in dB or dB/100 m.</td><td>Full main calibration. S11 automatic length also requires the cable calibration pair.</td></tr></table></div>
+</section>
+<section id="s33"><h2>Tools and preparation</h2>
+<p>Cable measurements place stricter demands on test leads, connectors and the reference plane than routine antenna measurements.</p>
+<p>• Insert a FAT/exFAT microSD card and leave it in place. The dedicated calibrations are stored in /CalibrationAdv/. The analyzer cannot complete or load them without the card.</p>
+<p>• Copy cables.ini to /Settings/ as described in Appendix B. The VF entry screen lets you select a cable and its preset velocity factor.</p>
+<p>• Use the same test leads and adapters for calibration and measurement. The reference plane is usually at the end of the leads or adapters. Changing them introduces errors.</p>
+<p>• Keep SMA connectors clean and secure. Avoid disturbing the connections between calibration and measurement.</p>
+<p>• For S21, check both CH0 and CH1 connections and verify that the main calibration is valid.</p>
+<div class="warn">Cable Analysis and TDR use dedicated cable calibration rather than C0. Missing or invalid data usually produces a red CAL CA indication. Valid data gives CAL OK. Cable Loss requires full main calibration. The cable pair supports S11 automatic length and the associated conversion to dB/100 m. A cable warning takes priority even when a full main calibration still allows total loss in dB to be displayed. Check the mode and the status at the top.</div>
+</section>
+<section id="s34"><h2>Choosing a cable tool</h2>
+<button class="shot" data-shot="25"><img src="images/25.png" width="480" height="320" alt="Choosing a cable tool" loading="lazy"><b>⤢</b></button>
+<div class="table"><table>
+<tr><th>Task</th><th>Menu and settings</th></tr>
+<tr><td>Length or velocity factor</td><td><strong>Cable tools → Cable Analysis</strong>. Select the quantity to measure and enter the known value of the other quantity.</td></tr>
+<tr><td>Reflection location</td><td><strong>Cable tools → Cable TDR</strong>. Choose a distance range that includes the entire line.</td></tr>
+<tr><td>Attenuation at the operating frequency</td><td><strong>Cable tools → Cable Loss</strong>. Select S11 or S21 and choose how to specify the length.</td></tr></table></div>
+<h3>Checking one cable with all three tools</h3>
+<p>1. If VF is known, measure length. If the physical length is known, determine VF first. Record both readings from <strong>Details</strong>.</p>
+<p>2. Enter the same VF in TDR. Select the smallest available range greater than the cable length. Look for reflections before the far end.</p>
+<p>3. To compare loss methods, use the same frequency limits and cable length. Place M1 at the same frequency on both plots.</p>
+<p>The examples use a cable about 16 m long with a VF of 82%. Different methods and rounding can produce slightly different readings.</p>
+</section>
+<section id="s35"><h2>Cable Analysis</h2>
+<p>Open Cable tools → Cable Analysis.</p>
+<button class="shot" data-shot="26"><img src="images/26.png" width="480" height="320" alt="Cable Analysis" loading="lazy"><b>⤢</b></button>
+<div class="table"><table>
+<tr><th>Item</th><th>Function</th></tr>
+<tr><td>Measure</td><td>Switch between cable length and velocity factor.</td></tr>
+<tr><td>Velocity factor / Known length</td><td>Enter VF to measure length or enter the known length to measure VF. Tap the value to edit it. The VF entry screen offers presets from cables.ini.</td></tr>
+<tr><td>Calibration</td><td>Open the dedicated cable calibration menu.</td></tr>
+<tr><td>Back</td><td>Return to Cable tools.</td></tr>
+<tr><td>Measure cable</td><td>Save the settings and open the results. The OPEN / SHORT reminder indicates how to terminate the far end.</td></tr></table></div>
+<p>Cable Analysis uses CH0 only. Leave the far end open or short it. Do not fit a matched 50 Ω load. The analyzer estimates cable parameters from the reflection.</p>
+<p>1. Select the task under Measure. To find the length, you must know the VF. To find the VF, you must know the length.</p>
+<p>2. Enter the VF or select a cable from the list. When measuring VF, enter the actual length in Known length.</p>
+<p>3. Check that the dedicated calibration is valid and connect the cable to CH0. The analyzer automatically detects whether the far end is open or shorted.</p>
+<p>4. Tap Measure cable and wait for the sweep and calculations to finish.</p>
+<button class="shot" data-shot="27"><img src="images/27.png" width="480" height="320" alt="Cable Analysis" loading="lazy"><b>⤢</b></button>
+<p>The large reading shows either the length (16.05 m in the example) or the velocity factor as a percentage. OPEN or SHORT beside it identifies the far-end termination. Below are the VF, estimated characteristic impedance, one-way propagation delay and round-trip delay. The bottom area shows the sweep range, point count and measurement time. The buttons are Back, Details and Save.</p>
+<h3>Opening the full report</h3>
+<p>Tap <strong>Details</strong>. Compare the physical length with the transit time and check the indicated termination against the far end of the cable. Tap <strong>Save</strong> to record the result on the microSD card.</p>
+<button class="shot" data-shot="28"><img src="images/28.png" width="480" height="320" alt="Cable Analysis" loading="lazy"><b>⤢</b></button>
+<p>Tap Details to see additional fields.</p>
+<div class="table"><table>
+<tr><th>Field</th><th>Meaning</th></tr>
+<tr><td>Physical length</td><td>Cable length calculated from reflection delay and velocity factor.</td></tr>
+<tr><td>Velocity factor</td><td>Signal speed in the cable as a percentage of the speed of light in vacuum.</td></tr>
+<tr><td>Electrical length</td><td>The distance a signal would travel in vacuum in the same time. Divide physical length by VF expressed as a fraction. The analyzer calculates this distance from the one-way delay.</td></tr>
+<tr><td>Characteristic impedance (est.)</td><td>An estimate based on reflection. Use a separate impedance analysis for precision work.</td></tr>
+<tr><td>Propagation delay / Round-trip delay</td><td>Travel time in one direction and in both directions combined.</td></tr>
+<tr><td>Quarter-wave / Eighth-wave frequency</td><td>Reference frequencies calculated from electrical length.</td></tr>
+<tr><td>Termination</td><td>The far end is open, shorted or unknown.</td></tr></table></div>
+<p>The calculation assumes a uniform transmission line without branches or severe impedance discontinuities. Quick connectors, adapters and damage can distort reflections and bias the length and impedance estimates. To measure VF, use a long, accurately measured sample. To measure length, use reliable VF data for that cable type or first measure VF on a known length.</p>
+<h3>Checking the result using Cable Details</h3>
+<p>At a VF of 82%, the signal travels at 0.82 times the speed of light. The electrical length is 16.045 m / 0.82 ≈ 19.57 m. Cable Details shows 19.568 m. The small difference comes from rounding the displayed values. The one-way delay is 65.27 ns and the round-trip delay is 130.54 ns.</p>
+<div class="warn">The algorithm is designed for approximately 0.4–120 m and a VF of 50–95%. These limits do not guarantee accuracy. Results outside them may be unreliable.</div>
+</section>
+<section id="s36"><h2>Measuring velocity factor</h2>
+<p>In <strong>Cable tools → Cable Analysis</strong>, tap <strong>Measure</strong> until the second line reads Velocity factor. The field on the right changes from Velocity factor to Known length.</p>
+<button class="shot" data-shot="29"><img src="images/29.png" width="480" height="320" alt="Measuring velocity factor" loading="lazy"><b>⤢</b></button>
+<p>Tap <strong>Known length</strong> and enter the physical length of the cable. This example uses 16.045 m. Check the value, then tap <strong>Measure cable</strong>.</p>
+<button class="shot" data-shot="30"><img src="images/30.png" width="480" height="320" alt="Measuring velocity factor" loading="lazy"><b>⤢</b></button>
+<p>The analyzer reports 82.0%. Compare OPEN or SHORT with the actual far-end termination. Check delay and estimated impedance in <strong>Details</strong>.</p>
+<p>To check the reverse calculation, return to the menu, select Cable length and enter a VF of 82.0%. The rounded length reading is 16.05 m.</p>
+</section>
+<section id="s37"><h2>Cable TDR and Cable Loss</h2>
+<h3>Cable TDR</h3>
+<button class="shot" data-shot="31"><img src="images/31.png" width="480" height="320" alt="Cable TDR and Cable Loss" loading="lazy"><b>⤢</b></button>
+<p>Select Cable tools → Cable TDR.</p>
+<div class="table"><table>
+<tr><th>Item</th><th>Function</th></tr>
+<tr><td>Distance range</td><td>Cycle through 5, 10, 20, 50, 100 and 120 m. Choose a range that covers the entire cable to avoid folding distant reflections into the display.</td></tr>
+<tr><td>Velocity factor</td><td>Enter VF or select a cable from cables.ini. The analyzer uses VF to calculate the distance scale.</td></tr>
+<tr><td>Window</td><td>Choose Minimum, Normal or Maximum. The window trades distance resolution against sidelobe suppression.</td></tr>
+<tr><td>Calibration</td><td>Open dedicated cable calibration. At least the low and high bands must be valid. A valid UHF calibration can extend the upper limit to about 900 MHz.</td></tr>
+<tr><td>Back</td><td>Return to Cable tools.</td></tr>
+<tr><td>Plot</td><td>Save the settings and open TDR. Typical defaults are 20 m, a VF of 69.5% and the Normal window.</td></tr></table></div>
+<button class="shot" data-shot="32"><img src="images/32.png" width="480" height="320" alt="Cable TDR and Cable Loss" loading="lazy"><b>⤢</b></button>
+<p>TDR displays a normalized, signed reflection impulse on a scale of approximately −1 to +1. It is neither an impedance trace nor a plot of |S11|. An open usually gives a positive reflection and a short a negative one. A well-matched load gives little end reflection. The horizontal axis shows distance in meters.</p>
+<p>The top line shows the window, actual upper frequency and VF. An asterisk after the frequency means missing or invalid UHF calibration has limited the bandwidth. The FFT uses dedicated cable calibration and a set of positive harmonic frequencies. DC is not measured directly. The sign of an impulse alone cannot identify the type of damage.</p>
+<p>The bottom buttons are Back, Zoom, Save and Memory.</p>
+<p>• M1 is the manual marker. It shows distance, round-trip delay and normalized amplitude. Touch the plot to select the nearest FFT sample. Move the jog switch to step through samples or hold it for faster movement.</p>
+<p>• M2 finds the strongest reflection by absolute amplitude within the selected range, ignoring zero distance. It may mark a discontinuity rather than the cable end. Do not rely on M2 alone to determine length.</p>
+<p>• Zoom cycles through ×1, ×2 and ×4 around M1. At ×2 and ×4, local interpolation and FFT sample markers make the waveform easier to inspect without increasing physical resolution. The selected distance range still applies.</p>
+<p>• Save captures a BMP. Memory stores the TDR trace, toggles the overlay or clears it for the current session.</p>
+<p>Normally the jog switch moves M1 and a short press goes back. A long press switches between M1 and the bottom buttons. Move up or down to select a button, then press briefly to activate it. You can also use touch. Leave the card inserted. If a read or sweep fails, the screen shows an error and retains the last valid waveform if available.</p>
+<div class="warn">Distance accuracy depends on VF, window, bandwidth and frequency step. A low VF or a long range may require a smaller step. Otherwise the analyzer may report a Range / VF error or reduce bandwidth. Reflections beyond the unambiguous range can fold into the display. Interpret multiple peaks using the cable layout and M1 readings.</div>
+</section>
+<section id="s38"><h2>TDR window, range and comparison</h2>
+<p>In <strong>Cable tools → Cable TDR</strong>, tap <strong>Distance range</strong> to choose 5, 10, 20, 50, 100 or 120 m. For the roughly 16 m cable, the example uses 20 m and a <strong>Velocity factor</strong> of 82.0%.</p>
+<p><strong>Window</strong> cycles through Minimum, Normal and Maximum. Start with Normal. Try Minimum to separate closely spaced reflections. If the side lobes of a strong reflection obscure a weak one, try Maximum. This also broadens the main pulse.</p>
+<h3>Locating a reflection again</h3>
+<p>1. In the measurement example, M2 points to 15.78 m. M1 is at 10.00 m, where the amplitude is almost zero. Tap the peak and fine-tune M1 with the jog switch.</p>
+<p>2. Tap <strong>Zoom</strong> to examine the nearest samples. Magnification does not add measured points.</p>
+<button class="shot" data-shot="33"><img src="images/33.png" width="480" height="320" alt="TDR window, range and comparison" loading="lazy"><b>⤢</b></button>
+<p>3. Open <strong>Memory</strong> and tap <strong>Store</strong> under S11 Impulse. Return to the graph, change the far-end termination and compare the pulses with the same range, VF and window.</p>
+<div class="warn">M2 indicates the strongest reflection. If it comes from a joint before the far end, the distance at M2 will be shorter than the full cable length.</div>
+</section>
+<section id="s39"><h2>Cable Loss</h2>
+<p>Open Cable tools → Cable Loss.</p>
+<button class="shot" data-shot="34"><img src="images/34.png" width="480" height="320" alt="Cable Loss" loading="lazy"><b>⤢</b></button>
+<div class="table"><table>
+<tr><th>Item</th><th>Function</th></tr>
+<tr><td>Frequency range</td><td>Set the start and stop frequencies for S11 or S21.</td></tr>
+<tr><td>Method</td><td>Switch between S11 Reflection and S21 Transmission.</td></tr>
+<tr><td>Cable length</td><td>Select Not set, Manual or Auto. Enter a length or VF as appropriate.</td></tr>
+<tr><td>Sweep Points</td><td>Set the point count for this mode.</td></tr>
+<tr><td>Calibration</td><td>Open the main calibration menu.</td></tr>
+<tr><td>Back</td><td>Return to Cable tools.</td></tr>
+<tr><td>Plot</td><td>Save the settings and open the loss graph. The button shows OPEN / SHORT or CH0 – Cable – CH1 as a connection reminder.</td></tr></table></div>
+<h3>Connections for each method</h3>
+<p>• S11 Reflection. Connect the cable to CH0. Leave the far end open or short it. The analyzer estimates attenuation from the signal after a round trip. S11 automatic length and the resulting conversion to dB/100 m require a valid cable calibration pair. The total loss curve in dB uses full main calibration. With a lossy cable, the weaker return generally makes S11 less accurate than S21.</p>
+<p>• S21 Transmission. Connect the cable between the CH0 source and the CH1 receiver. This method directly measures transmission loss using valid main calibration. Automatic length uses the S21 phase slope and VF without a CABLOW/CABHIGH length search.</p>
+<p>The Cable length submenu contains Length mode, Cable length and Velocity factor.</p>
+</section>
+<section id="s40"><h2>Cable length for loss normalization</h2>
+<p>In Cable Loss, open <strong>Cable length</strong>. The <strong>Length mode</strong> setting determines which field you can edit. Unavailable fields appear gray.</p>
+<h3>Manual</h3>
+<button class="shot" data-shot="35"><img src="images/35.png" width="480" height="320" alt="Cable length for loss normalization" loading="lazy"><b>⤢</b></button>
+<p>If you know the length, tap <strong>Cable length</strong> and enter it in meters. The example uses 16.045 m. The analyzer uses this value for normalization. The inactive VF field has no effect on the calculation.</p>
+<h3>Auto</h3>
+<button class="shot" data-shot="36"><img src="images/36.png" width="480" height="320" alt="Cable length for loss normalization" loading="lazy"><b>⤢</b></button>
+<p>Enter the <strong>Velocity factor</strong>. The example uses 82.0%. It is normal to see Not set in the inactive length field before the sweep. Tap <strong>Back</strong>, then <strong>Plot</strong>. Check the length estimate in the lower left.</p>
+<p>• Not set. The display shows total loss in dB only, without conversion to dB/100 m.</p>
+<p>• Manual. The analyzer uses the known length you enter to display dB/100 m.</p>
+<p>• Auto. For S11 the analyzer estimates length using the dedicated calibration pair. For S21 it uses phase slope and VF. The result appears as Est. length. Without the cable pair, S11 automatic length and the derived dB/100 m are unavailable. A valid main calibration may still allow total loss in dB to be displayed.</p>
+<button class="shot" data-shot="37"><img src="images/37.png" width="480" height="320" alt="Cable length for loss normalization" loading="lazy"><b>⤢</b></button>
+<p>The graph plots loss in dB against frequency. If the length is known, the right axis shows dB/100 m. The lower right shows loss at M1. The lower left shows the entered or estimated length, the phase limit and calibration information as applicable. The bottom buttons are Back, Zoom, Save and Memory. S21 shows insertion loss directly. S11 is useful when you cannot bring both ends of a cable to the analyzer.</p>
+<div class="warn">The loss curve requires full main calibration over the graph range. If the cable calibration pair is missing or invalid, red CAL CA takes priority. Total loss may still be available in S11 Manual or Not set and in all three S21 length modes. S11 automatic length and normalization based on it are unavailable. After changing the card contents, reopen the mode or tap Plot to recheck status and length.</div>
+</section>
+<section id="s41"><h2>Checking transmission loss with S21</h2>
+<p>Tap <strong>Method</strong>, select S21 Transmission and retain the frequency limits of the previous measurement. Keep VF at 82.0% and use Auto for comparison.</p>
+<button class="shot" data-shot="38"><img src="images/38.png" width="480" height="320" alt="Checking transmission loss with S21" loading="lazy"><b>⤢</b></button>
+<p>The S11 and S21 graphs use the same cable model and attenuation. The signal travels twice through the cable in S11. Breeze already accounts for this in the loss calculation. Do not divide the S11 result by two again.</p>
+<div class="table"><table>
+<tr><th>Field</th><th>How to check the result</th></tr>
+<tr><td>M1</td><td>Loss is 2.50 dB at 50.050 MHz. Compare readings at the same frequency.</td></tr>
+<tr><td>Est. length</td><td>The estimate is 16.045 m. S21 uses transmission phase and the specified VF.</td></tr>
+<tr><td>Phase limit</td><td>The length limit for phase-based estimation at this frequency step. This is separate from the measured length.</td></tr>
+<tr><td>dB/100 m</td><td>2.50 × 100 / 16.045 ≈ 15.58 dB/100 m. Length errors affect normalized loss.</td></tr></table></div>
+<h3>If S11 and S21 disagree</h3>
+<p>Check the span, M1, calibration status and length mode. Compare total loss in dB first. If total loss agrees but dB/100 m differs, enter the same known length manually for both methods.</p>
+</section>
+<section id="s42"><h2>Cable calibration</h2>
+<p>Cable Analysis and TDR share a dedicated set of files. S11 automatic length and conversion to dB/100 m also use these files. The set is stored on the microSD card separately from C0.</p>
+<p>Tap Calibration in Cable Analysis or Cable TDR setup.</p>
+<h3>Monitoring cable calibration</h3>
+<button class="shot" data-shot="39"><img src="images/39.png" width="480" height="320" alt="Cable calibration" loading="lazy"><b>⤢</b></button>
+<p><strong>Open</strong> and <strong>Short</strong> are complete. Yellow highlights the next step, <strong>Load</strong>. Change the standard, tap the corresponding button and wait for the sweep to finish.</p>
+<p>After Load, perform <strong>Isoln</strong> and <strong>Thru</strong>. Check all five buttons before tapping <strong>Done</strong>. The next illustration shows the wizard just before completion.</p>
+<h3>Checking the saved calibration</h3>
+<p>1. Return to the cable tool menu. Check the indicator at the top. Red CAL CA during an unfinished procedure alone does not indicate a fault.</p>
+<p>2. If CAL CA persists after completion, check the card and the files in /CalibrationAdv/. Reopen the mode.</p>
+<p>3. If length measurement works but the loss plot lacks correction, check the main SOLT calibration for the selected span.</p>
+<div class="warn">Loading C0 changes the main calibration. Restore missing cable calibration files from a current backup or repeat the dedicated procedure.</div>
+<button class="shot" data-shot="40"><img src="images/40.png" width="480" height="320" alt="Cable calibration" loading="lazy"><b>⤢</b></button>
+<p>The wizard requires five steps in sequence. Complete Open, Short, Load, Isoln and Thru. Each button turns green when the measurement finishes. Done becomes available only after all five steps. As in main SOLT calibration, connect the open, short and load standards at the CH0 reference plane. Follow the prompts for both ports during isolation and through measurements.</p>
+<p>At each step the analyzer measures three bands, low, high and UHF, with 401 points each. It uses the current global power and bandwidth. Set these in Settings → Sweep before starting. Keep the leads and standards still. Do not change the standard until all three bands are complete.</p>
+<h3>Breeze saves three files</h3>
+<p>• /CalibrationAdv/CABLOW.CAL — low band, 50 kHz to 5 MHz.</p>
+<p>• /CalibrationAdv/CABHIGH.CAL — high band, 4–250 MHz.</p>
+<p>• /CalibrationAdv/CABUHF.CAL — UHF band, 200–900 MHz.</p>
+<p>These files form a single calibration set. Keep them separate from main calibration files. Cable Analysis requires valid LOW/HIGH data. The ordinary loss curve requires full main calibration, with LOW/HIGH also needed for S11 automatic length. UHF is mainly used for TDR. Missing or invalid UHF alone does not trigger a cable calibration error in Cable Analysis or Cable Loss, but limits the upper TDR frequency.</p>
+<p>After saving, Cable Analysis and TDR indicate valid calibration. If a new calibration fails or is interrupted, the previous valid calibration is retained provided the card file system is working properly. Check the result using a cable of known length and VF.</p>
+<div class="warn">Without valid UHF calibration the analyzer normally caps TDR at 250 MHz and flags the frequency. For operation up to about 900 MHz, use valid UHF calibration and suitable VF and distance settings. Dedicated cable calibration does not overwrite C0 or change the current main calibration.</div>
+<p>Cable calibration does not remain valid indefinitely. Repeat it after changing test leads, adapters, the reference plane or cable type, or after a significant change in operating conditions. After a firmware update or card replacement, check that the files in /CalibrationAdv/ are present and valid.</p>
+</section>
+<section id="s43"><h1>Chapter 6. Measuring inductance and capacitance</h1>
+<p>LC Meter measures inductance and capacitance from S11 at CH0. It displays the equivalent component value, self-resonant frequency (SRF) and a Q or |Z| plot. It uses dedicated LC calibration and open/short fixture compensation, independent of C0 and cable calibration.</p>
+</section>
+<section id="s44"><h2>Calibration and fixture compensation</h2>
+<h3>Dedicated LC calibration</h3>
+<p>Open LC Meter on the home screen. Calibrate before first use and after changing the fixture.</p>
+<p>1. Check that the microSD card is inserted. You cannot complete or save LC calibration without it.</p>
+<p>2. Connect the fixture to CH0 and leave the contacts open.</p>
+<p>3. Tap Calibration → at the bottom of the main measurement screen. Check global power and bandwidth, tap Open and wait for the button to turn green.</p>
+<p>4. Connect the short standard. Tap Short and wait for green. Repeat with a 50 Ω load and the Load button.</p>
+<p>5. After the three measurements, tap Done. Breeze writes LCLOW.CAL, LCHIGH.CAL, LCUHF.CAL and LCSRF.CAL to /CalibrationAdv/. These files cover the low, high, UHF and SRF search bands and form one LC calibration set.</p>
+<div class="warn">LC calibration requires only Open, Short and Load. Isolation and through measurements are unnecessary. The calibration reference plane is the fixture connection. Remove the component under test before calibration. The status appears at the top when the procedure is complete.</div>
+<h3>Open and short fixture compensation</h3>
+<p>OSL corrects systematic errors in the instrument and test lead. Use the &gt;0&lt; button to compensate for fixture capacitance, inductance and contact reactance.</p>
+<p>1. Leave the fixture empty. Tap &gt;0&lt; and wait for the OPEN indicator at the bottom to turn green.</p>
+<p>2. Bridge the contacts with a shorting strip or short them directly. Tap &gt;0&lt; again and wait for SHORT to turn green. Either order is acceptable, but both states must be confirmed.</p>
+<p>3. Both corrections take effect together only when both indicators are green. Compensation is stored in /CalibrationAdv/LCADAPT.CAL.</p>
+<p>4. With valid compensation, tapping &gt;0&lt; again reveals a small Reset button. Clear the data and repeat both steps. Always repeat compensation after a new OSL calibration.</p>
+</section>
+<section id="s45"><h2>Checking adapter compensation</h2>
+<p>After compensation, check the open and short states without a component. Look at the label above the large reading. Residual means the value remaining after correction.</p>
+<button class="shot" data-shot="41"><img src="images/41.png" width="480" height="320" alt="Checking adapter compensation" loading="lazy"><b>⤢</b></button>
+<p>With the contacts open, <strong>OPEN residual</strong> is −0.08 pF. A small negative reading near zero is possible after compensation. It does not represent the capacitance of a connected capacitor.</p>
+<button class="shot" data-shot="42"><img src="images/42.png" width="480" height="320" alt="Checking adapter compensation" loading="lazy"><b>⤢</b></button>
+<p>With the contacts shorted, <strong>SHORT residual</strong> is 0.35 nH. Remove the jumper before fitting a component.</p>
+<p>Repeat the open and short checks several times. If the readings change noticeably each time, check the mechanical contact first. The numbers shown are examples, not adapter tolerances.</p>
+<div class="warn">Remove the component before compensation. A small capacitor or inductor can resemble an open or a short in appearance or impedance and cause the wrong state to be detected. Keep the same fixture and probes after compensation. Repeat OSL and compensation if the geometry, lead length or contact method changes.</div>
+</section>
+<section id="s46"><h2>Measurement screen</h2>
+<p>Tap LC Meter on the home screen to begin measuring directly. The instrument automatically identifies an inductor or capacitor and selects the lowest suitable measurement frequency.</p>
+<button class="shot" data-shot="43"><img src="images/43.png" width="480" height="320" alt="Measurement screen" loading="lazy"><b>⤢</b></button>
+<h3>Main readings and controls</h3>
+<div class="table"><table>
+<tr><th>Item</th><th>Description</th></tr>
+<tr><td>Inductance / Capacitance</td><td>Detected component type and main reading. Units change with the value between nH, µH, mH or pF, nF, µF.</td></tr>
+<tr><td>Frequency</td><td>Current measurement frequency from 50 kHz to 100 MHz.</td></tr>
+<tr><td>SRF</td><td>Self-resonant frequency. A number appears if a usable resonance is detected. Otherwise the display shows “---”.</td></tr>
+<tr><td>OPEN / SHORT</td><td>Fixture compensation indicators. Full compensation applies when both turn green.</td></tr>
+<tr><td>Back</td><td>End the measurement and return to the home screen.</td></tr>
+<tr><td>Calibration →</td><td>Open dedicated LC calibration.</td></tr>
+<tr><td>&gt;0&lt;</td><td>Start or update open and short fixture compensation.</td></tr>
+<tr><td>Plot Q / Plot |Z|</td><td>Open the plot. The button shows Plot Q for an inductor and Plot |Z| for a capacitor.</td></tr></table></div>
+<h3>Measurement procedure</h3>
+<p>1. Remove the component from the circuit, discharge it and check for residual voltage. Even a small charge on a low-value capacitor can affect the reading.</p>
+<p>2. After OSL calibration and fixture compensation, insert or clamp the component in the fixture. Keep the leads as short as possible.</p>
+<p>3. Wait for the reading to settle. The instrument selects a suitable frequency between 50 kHz and 100 MHz, identifies the component and calculates its value. The search for self-resonance can extend to about 900 MHz.</p>
+<p>4. Tap Plot Q or Plot |Z| to see the frequency response. Both plots use the main 50 kHz to 100 MHz range. Although the SRF search can extend higher, the main screen displays only the resulting SRF value.</p>
+<p>5. Tap Back to return to the home screen. The main LC measurement screen has no Save button. You can save a screenshot from the plot.</p>
+<p>Poor contact, an out-of-range component or unstable readings may trigger a contact warning or a message indicating that no valid data is available. Check the fixture, leads and compensation indicators. Wait for the warning to clear before recording a value.</p>
+<div class="warn">LC Meter is designed to assess relative changes in small inductances and capacitances and to locate self-resonance. The fixture, mounting method and parasitic effects strongly influence RF accuracy. Accuracy is not guaranteed over the entire range. Check quantitative results with a calibrated LCR meter or a known standard.</div>
+</section>
+<section id="s47"><h2>Q and |Z| plots</h2>
+<p>For an inductor, Plot Q shows quality factor versus frequency. For a capacitor, Plot |Z| shows impedance magnitude versus frequency.</p>
+<p>The bottom buttons are Back, Auto / Full, Redraw and Save.</p>
+</section>
+<section id="s48"><h2>Inductors • comparing inductance, Q and SRF</h2>
+<p>The main screen shows 9.52 µH at 863.854 kHz and a self-resonant frequency of 31.855 MHz. Tap <strong>Plot Q</strong> to inspect the quality factor.</p>
+<button class="shot" data-shot="44"><img src="images/44.png" width="480" height="320" alt="Inductors • comparing inductance, Q and SRF" loading="lazy"><b>⤢</b></button>
+<div class="table"><table>
+<tr><th>Reading</th><th>Interpretation</th></tr>
+<tr><td>Marker</td><td>M1 is at 3.812 MHz. Q at the selected frequency is 34.8.</td></tr>
+<tr><td>Q max</td><td>M2 indicates a peak Q of 45.2 at 10.961 MHz. The frequency of peak Q differs from the SRF.</td></tr>
+<tr><td>L</td><td>The 9.52 µH label identifies the inductor. Moving M1 changes the Q reading for the selected frequency.</td></tr></table></div>
+<h3>Repeating a measurement</h3>
+<p>1. Move M1 to the operating frequency. If it is outside the visible span, switch from <strong>Auto</strong> to <strong>Full</strong>.</p>
+<p>2. Tap <strong>Redraw</strong>. Wait for a fresh measurement and check the M1 frequency. If part of the trace is unavailable, the marker stays within the valid data.</p>
+<p>3. To compare inductors, record Q at the same operating frequency, the peak frequency and Q max. Tap <strong>Save</strong> to capture the graph.</p>
+</section>
+<section id="s49"><h2>Capacitors • from capacitance to minimum |Z|</h2>
+<button class="shot" data-shot="45"><img src="images/45.png" width="480" height="320" alt="Capacitors • from capacitance to minimum |Z|" loading="lazy"><b>⤢</b></button>
+<p>The main screen shows 68.96 nF. Frequency identifies the frequency used to calculate capacitance. SRF is a separate estimate of self-resonance. Tap <strong>Plot |Z|</strong> to display the trace.</p>
+<button class="shot" data-shot="46"><img src="images/46.png" width="480" height="320" alt="Capacitors • from capacitance to minimum |Z|" loading="lazy"><b>⤢</b></button>
+<p>M1 reads 2.262 Ω at 1.006 MHz. M2 marks the lowest |Z| among the plotted samples. The impedance magnitude scale is logarithmic.</p>
+<p>The two screens show separate sweeps of the same nominal capacitance. The readings of 68.96 and 68.95 nF differ in the last digit. The frequency at M2 can also differ from the SRF estimate on the main screen. Tap <strong>Redraw</strong> to repeat the sweep without disturbing the contacts.</p>
+<div class="table"><table>
+<tr><th>Button</th><th>Action</th></tr>
+<tr><td>Back</td><td>Return to the main LC Meter screen.</td></tr>
+<tr><td>Auto / Full</td><td>Toggle the view. The label describes the current view. Auto focuses on the peak or dip. Full displays the entire 50 kHz to 100 MHz range.</td></tr>
+<tr><td>Redraw</td><td>Repeat the sweep with the present component and compensation. The analyzer retains the manual marker position where possible within the valid data.</td></tr>
+<tr><td>Save</td><td>Write a BMP screenshot of the plot to the root of the microSD card.</td></tr></table></div>
+<p>The top of the Q plot shows the frequency and Q at manual marker M1 and the automatically detected maximum Q, marked by M2. For a capacitor the corresponding readings are |Z| at M1 and the minimum |Z|. Move M1 by touching the trace or using the jog switch. The firmware positions M2 automatically. The trace uses data acquired after automatic component identification. Changing the view does not change the measured data.</p>
+<p>Fixture losses, parallel capacitance and lead resistance affect Q near its peak. Series resonance occurs near the minimum of |Z|. With high-Q inductors and very small capacitors, parasitic effects from the fixture and leads can dominate the measurement. Use compensated readings and verify them independently.</p>
+</section>
+<section id="s50"><h2>Limits and recommendations</h2>
+<div class="table"><table>
+<tr><th>Parameter</th><th>Recommended range</th></tr>
+<tr><td>Inductance</td><td>10 nH to 500 µH</td></tr>
+<tr><td>Capacitance</td><td>5 pF to 200 nF</td></tr>
+<tr><td>Main measurement sweep</td><td>50 kHz to 100 MHz</td></tr>
+<tr><td>Self-resonance search</td><td>Up to approximately 900 MHz</td></tr></table></div>
+<p>• Perform dedicated LC OSL calibration before measuring. Repeat calibration and &gt;0&lt; compensation after changing the fixture, test leads or connection method.</p>
+<p>• Remove the component from the circuit or at least isolate it completely and discharge it. An in-circuit reading cannot substitute for an individual component measurement.</p>
+<p>• Lead length and fixture geometry introduce extra series and parallel inductance and capacitance. Use a short, dedicated fixture and position components consistently.</p>
+<p>• SRF is the first usable self-resonance found. “---” means the analyzer did not identify a valid resonance within the search range. The component may still be sound.</p>
+<p>• Inductor Q and capacitor |Z| are valid only over the main measurement band. The high-frequency SRF search is separate.</p>
+<p>• Without microSD, dedicated calibration and compensation cannot be saved. Do not rely on temporary, unsaved data.</p>
+<p>• The firmware does not guarantee LC accuracy across the full range. To verify compliance with a specification, use a calibrated LCR meter or impedance analyzer.</p>
+</section>
+<section id="s51"><h1>Chapter 7. Calibration, settings and data files</h1>
+</section>
+<section id="s52"><h2>Main calibration</h2>
+<p>Open Calibration in a Breeze measurement mode that uses the main S11/S21 calibration. This calibration covers antenna measurements, frequency response and cable loss. Dedicated cable and LC calibration sets are stored separately and loaded automatically by their respective modes.</p>
+<h3>Calibration menu</h3>
+<p>Open Calibration from the measurement setup menu.</p>
+<button class="shot" data-shot="47"><img src="images/47.png" width="480" height="320" alt="Main calibration" loading="lazy"><b>⤢</b></button>
+<div class="table"><table>
+<tr><th>Item</th><th>Function</th></tr>
+<tr><td>Calibrate (upper left)</td><td>Start the guided SOLT calibration.</td></tr>
+<tr><td>Save (upper right)</td><td>Open the menu for saving to C0 or the SD card.</td></tr>
+<tr><td>Reset (lower left)</td><td>Clear the current correction state in RAM. The saved C0 slot and SD calibration files are retained.</td></tr>
+<tr><td>Current calibration (lower right)</td><td>Shows the source, point count and start and stop frequencies. Tap to select a file. If no valid calibration is loaded, the field indicates that calibration is not set.</td></tr>
+<tr><td>Back</td><td>Return to the previous menu.</td></tr></table></div>
+<div class="warn">Both fields are buttons. The upper left starts a new calibration. The lower right selects and loads an existing one. Before starting, check the mode’s frequency limits, global output power, bandwidth and calibration point count.</div>
+</section>
+<section id="s53"><h2>Calibration procedure</h2>
+<p>The Breeze wizard requires all five measurements.</p>
+<p>1. Open. Connect the OPEN standard at the CH0 reference plane. Tap Open and wait for the button to turn green.</p>
+<p>2. Short. Replace it with the SHORT standard. Tap Short and wait for green.</p>
+<p>3. Load. Connect a 50 Ω LOAD standard. Tap Load and wait for green.</p>
+<p>4. Isolation. Set up CH0 and CH1 for isolation as prompted. Tap Isoln and wait for green.</p>
+<p>5. Through. Connect CH0 and CH1 directly at their reference planes. Tap Thru and wait for green.</p>
+<p>6. When all five steps are complete, tap Done. Choose Save → C0 or Save to SD card.</p>
+<p>The analyzer performs a sweep for each standard. Wait for the current step to finish before changing standards. Do not connect or disconnect USB, remove the card or move the test leads during acquisition. If you leave early, Breeze will not accept the incomplete calibration. Start again or complete the remaining steps if the screen still shows your progress.</p>
+<div class="warn">Every Breeze S11/S21 mode that uses main calibration requires all five steps, including isolation and through, even for S11 alone. A classic one-port Open/Short/Load calibration will not produce CAL OK in Breeze. Use the classic procedure in Profi if you only need one-port calibration. Dedicated Breeze screens still check completeness and frequency coverage. Profi and Breeze can share a full calibration when range, point count and power match.</div>
+<p>The wizard uses the frequency limits of the active mode and temporarily adopts the point count from Settings → Sweep → Sweep Points. Output power and bandwidth are global. The saved range, point count and power should match the measurement conditions. Changing the mode’s sweep settings while keeping the original calibration grid may produce CAL INT.</p>
+</section>
+<section id="s54"><h2>Saving and loading</h2>
+<p>Done opens the Save menu. C0 is the only internal calibration slot in Breeze. To keep several calibrations, select Save to SD card and use separate .cal files.</p>
+<p>• C0 resides in internal flash and survives a restart. Saving to C0 overwrites its previous contents. Save important calibrations to SD before updating the firmware.</p>
+<p>• NanoVNA-compatible .cal files are stored in /Calibration/. Enter the file name when prompted. The extension is .cal.</p>
+<p>• In a measurement mode, open Calibration and tap the current source in the lower right corner to open the calibration picker.</p>
+</section>
+<section id="s55"><h2>Selecting and checking the main calibration</h2>
+<button class="shot" data-shot="48"><img src="images/48.png" width="480" height="320" alt="Selecting and checking the main calibration" loading="lazy"><b>⤢</b></button>
+<p>The lower right button in <strong>Calibration</strong> identifies the current source. Here it is HF.CAL with 401 points from 1 to 30 MHz. Tap the button to see available sources. The next page shows an example list.</p>
+<h3>Why CAL INT appears in yellow</h3>
+<p>Suppose you load a different, complete calibration covering 100 kHz to 100 MHz. Output power is unchanged and correction is enabled.</p>
+<div class="table"><table>
+<tr><th>Parameter</th><th>Calibration</th><th>Measurement</th></tr>
+<tr><td>Start</td><td>100 kHz</td><td>1 MHz</td></tr>
+<tr><td>Stop</td><td>100 MHz</td><td>10 MHz</td></tr>
+<tr><td>Sweep Points</td><td>401</td><td>401</td></tr>
+<tr><td>Frequency step</td><td>249.75 kHz</td><td>22.5 kHz</td></tr></table></div>
+<p>There are 400 intervals between 401 points. The analyzer interpolates correction coefficients from the saved grid for the new frequencies. A denser measurement grid does not add measurements of the calibration standards.</p>
+<p>With valid SOLT data, correction enabled and matching power, CAL INT appears if the start frequency, stop frequency or point count differs, or if the interpolation flag remains set. Outside the calibrated span, CAL OFF appears. A power mismatch within the span produces CAL PWR.</p>
+<p>CAL INT alone cannot tell you the percentage error. To assess the difference, repeat the measurement on a stable reference after running SOLT from 1 to 10 MHz with 401 points. Compare readings at the same frequencies without changing cables.</p>
+<button class="shot" data-shot="49"><img src="images/49.png" width="480" height="320" alt="Selecting and checking the main calibration" loading="lazy"><b>⤢</b></button>
+<p>The picker lists C0 and main calibrations from the SD card. Use Prev and Next to change pages and Back to leave. The file names in the illustration are examples. The actual list comes from .cal files in /Calibration/. A damaged or incompatible file may produce an invalid or unreadable slot message. The cable and LC modes load their dedicated files automatically from /CalibrationAdv/. These files do not appear in the main calibration picker.</p>
+<div class="warn">If you tap Done without saving, the calibration remains available during the current session. Unless you write it to C0 or SD, it will be lost on restart.</div>
+<p>Frequency response, Antenna SWR, Multi Band SWR, Antenna analysis and Cable Loss share the main calibration when their individual requirements are met. Each profile remembers its range, graph and last calibration source. If CAL OFF or CAL INT appears after switching modes, check the range, output power and calibration source.</p>
+<p>Changing output power produces CAL PWR. Changing leads, adapters or the reference plane also introduces errors. Set power and bandwidth in Settings → Sweep, then repeat all five steps using the actual measurement connections.</p>
+</section>
+<section id="s56"><h2>Settings menu</h2>
+<button class="shot" data-shot="50"><img src="images/50.png" width="480" height="320" alt="Settings menu" loading="lazy"><b>⤢</b></button>
+<p>Open Settings on the home screen. Available items may vary with hardware and firmware build options.</p>
+<div class="table"><table>
+<tr><th>Item</th><th>Function</th></tr>
+<tr><td>Save config</td><td>Write global settings to internal flash. Plot or Apply saves mode profiles separately.</td></tr>
+<tr><td>Screen</td><td>Calibrate and test touch input, adjust brightness and flip the display.</td></tr>
+<tr><td>Sweep</td><td>Set calibration points, bandwidth, output power and enhanced response.</td></tr>
+<tr><td>Theme</td><td>Select a Breeze theme from the theme file on the SD card.</td></tr>
+<tr><td>Date/time</td><td>Set the date and time, calibrate the RTC and configure its 512 Hz output.</td></tr>
+<tr><td>Connection</td><td>Select USB or serial communication and set the baud rate.</td></tr>
+<tr><td>Version</td><td>Open About to check firmware and platform information.</td></tr>
+<tr><td>Expert settings</td><td>Adjust the threshold, TCXO, VBAT offset, IF offset, state retention, mode, separator, USB device UID and reset options.</td></tr>
+<tr><td>Firmware</td><td>Export the current firmware image or restart in DFU mode.</td></tr>
+<tr><td>Back</td><td>Return to the home screen.</td></tr></table></div>
+</section>
+<section id="s57"><h2>Finding the right setting</h2>
+<p>Global settings are available under <strong>Settings</strong>. The graph and frequency limits belong to the individual mode profile.</p>
+<div class="table"><table>
+<tr><th>Task</th><th>Menu and effect</th></tr>
+<tr><td>Change the SOLT grid</td><td><strong>Settings → Sweep → Sweep Points</strong>. Check the point count separately in the measurement menu.</td></tr>
+<tr><td>Change the drive level</td><td><strong>Settings → Sweep → Output power</strong>. Recalibrate if you need to use the new power level.</td></tr>
+<tr><td>Reduce noise</td><td><strong>Settings → Sweep → Bandwidth</strong>. A narrower bandwidth increases sweep time.</td></tr>
+<tr><td>Apply a theme</td><td><strong>Settings → Theme</strong>. Select a theme and tap <strong>Apply</strong>.</td></tr>
+<tr><td>Save global settings</td><td><strong>Settings → Save config</strong>. Check the new value after restarting.</td></tr></table></div>
+<h3>If readings change when you return to a mode</h3>
+<p>Compare the profile’s calibration source, frequency limits and point count with the previous measurement. Check the global power setting. Change one parameter at a time to isolate the cause.</p>
+</section>
+<section id="s58"><h2>Screen, touch input and display</h2>
+<button class="shot" data-shot="51"><img src="images/51.png" width="480" height="320" alt="Screen, touch input and display" loading="lazy"><b>⤢</b></button>
+<p>• Touch calibration. Tap the calibration points in the indicated order. In the touch test, draw lines to check tracking at the center and edges. Finish by tapping Save config.</p>
+<p>• Touch test. Check position and linearity. Follow the on-screen instructions to exit.</p>
+<p>• Brightness. Lower the brightness to extend battery life.</p>
+<p>• Flip display. Rotate the interface by 180° for an inverted mounting position. The change takes effect immediately.</p>
+<div class="warn">If touches are noticeably offset, recalibrate the touchscreen and repeat the test. Avoid calibrating when the screen carries a strong static charge, is wet or has conductive objects on it.</div>
+<h3>Response delay or touch offset?</h3>
+<p>If a button responds after the sweep finishes, wait for the display to refresh before tapping again. If the adjacent button regularly responds instead, check the touchscreen in test mode.</p>
+</section>
+<section id="s59"><h2>Checking the display and touchscreen after changes</h2>
+<p>1. Open <strong>Settings → Screen → Touch test</strong>. Draw a line along each edge and through the center. Check the areas occupied by the bottom buttons in measurement mode.</p>
+<p>2. If the line is consistently displaced, open <strong>Settings → Screen → Touch calibration</strong>. Touch the center of each target in turn and repeat the test.</p>
+<p>3. Adjust <strong>Brightness</strong>. To change orientation, select <strong>Flip display</strong>. Verify that all four corners respond.</p>
+<p>4. Return to Settings and tap <strong>Save config</strong>.</p>
+<div class="warn">Touch calibration corrects touch coordinates. For RF correction, use the calibration wizard for the relevant measurement mode.</div>
+</section>
+<section id="s60"><h2>Sweep settings</h2>
+<p><strong>Settings → Sweep</strong> contains four global settings.</p>
+<button class="shot" data-shot="52"><img src="images/52.png" width="480" height="320" alt="Sweep settings" loading="lazy"><b>⤢</b></button>
+<div class="table"><table>
+<tr><th>Item</th><th>Description</th></tr>
+<tr><td>Sweep Points</td><td>The main calibration wizard temporarily uses 51, 101, 201, 301 or 401 points.</td></tr>
+<tr><td>Bandwidth</td><td>Measurement IF bandwidth. A narrower bandwidth reduces noise but slows the sweep. A wider bandwidth speeds up the sweep but increases noise. A typical setting is 1000 Hz.</td></tr>
+<tr><td>Output power</td><td>Automatic or manual drive level. Changing this after calibration produces CAL PWR.</td></tr>
+<tr><td>Enhanced Response</td><td>Enable or disable enhanced S21 response correction.</td></tr></table></div>
+<p>Mode-specific sweep points and the global calibration point count are set separately (Chapter 2). Power and bandwidth are shared. A power change invalidates the power match. After changing bandwidth or enhanced response, check the S21 results and calibration and recalibrate if necessary. Set these parameters before performing main calibration.</p>
+</section>
+<section id="s61"><h2>Themes</h2>
+<p>Breeze themes define the background and text colors, calibration indicators, markers, grid and band shading. The supplied /Settings/themes.ini contains five palettes. Breeze is the default, with Night, Day, Phosphor and Amber also available.</p>
+<p>Each page shows four themes. Bottom controls let you move to the previous or next page, reload the SD file, go back or apply the selection.</p>
+<p>• Selecting a theme immediately previews it.</p>
+<p>• Tap Apply to write the selection to the theme configuration. Leaving without applying cancels the preview.</p>
+<p>• Tap Reload SD after changing the file.</p>
+<p>• If the file or entries are missing, the screen may report no themes on SD or show empty entries. Copy themes.ini from the release package to /Settings/.</p>
+<p>• Themes apply only to Breeze. Profi keeps its classic appearance.</p>
+<p>Appendix B describes custom themes and color fields. Edit and reload theme files while the analyzer is idle, between measurements and calibrations.</p>
+</section>
+<section id="s62"><h2>Date, time and connection</h2>
+<p>The Date/time menu includes date and time entry, RTC calibration and RTC 512. The clock supplies on-screen time, file timestamps and the About page. It does not change the measurement frequency. RTC calibration corrects clock drift in ppm. RTC 512 controls the hardware 512 Hz output. Most users can leave both settings unchanged.</p>
+<p>The Connection menu lets you select the interface and serial speed. Keep USB selected for PC control. The USB CDC virtual serial port works with compatible NanoVNA software, and mass storage provides access to the SD card. Select Serial only for external serial hardware. Switching can interrupt the current session and takes effect after reconnection.</p>
+</section>
+<section id="s63"><h2>Version and About</h2>
+<p>Open Settings → Version.</p>
+<button class="shot" data-shot="53"><img src="images/53.png" width="480" height="320" alt="Version and About" loading="lazy"><b>⤢</b></button>
+<p>The About page shows the Breeze and base NanoVNA firmware versions, platform, sweep point count, display resolution, time and battery voltage. After an update, verify the version here and recalibrate the modes you intend to use.</p>
+</section>
+<section id="s64"><h2>Expert settings</h2>
+<p>These options are intended for users familiar with the hardware and calibration. For routine use, keep the default settings.</p>
+<div class="table"><table>
+<tr><th>Item</th><th>Description</th></tr>
+<tr><td>Threshold</td><td>Clock harmonic switching threshold. An incorrect value can affect high-frequency output.</td></tr>
+<tr><td>TCXO</td><td>Reference clock correction. An incorrect value shifts all frequency readings.</td></tr>
+<tr><td>VBAT offset</td><td>Correction for the battery voltage reading.</td></tr>
+<tr><td>IF offset</td><td>Intermediate-frequency or mixer offset selection, depending on the hardware.</td></tr>
+<tr><td>Remember state</td><td>Restore the previous sweep and calibration state at startup.</td></tr>
+<tr><td>Mode</td><td>Clock generator type. Select Si5351, MS5351 or ZEETK to match the actual hardware.</td></tr>
+<tr><td>Separator</td><td>Use a decimal point or comma.</td></tr>
+<tr><td>USB device UID</td><td>USB device identification option. The default is usually appropriate.</td></tr>
+<tr><td>Reset</td><td>Reset hardware settings, clear calibration, reset mode profiles or restore factory settings.</td></tr>
+<tr><td>Reset and enter DFU</td><td>Restart in STM32 DFU mode to program the firmware.</td></tr></table></div>
+<h3>Four reset actions that restart the analyzer</h3>
+<p>• Reset hardware settings restores the global configuration. The confirmation prompt asks whether to reset global settings.</p>
+<p>• Clear calibration clears internal calibration slots, including C0. The confirmation prompt refers to calibration and local C0. External .cal files on SD remain available in the corresponding modes.</p>
+<p>• Reset profiles clears profiles.bin on SD and the internal Breeze mode profiles. Confirm only if you intend to reset the Breeze configuration.</p>
+<p>• Factory reset clears settings, calibration and Breeze mode profiles. The confirmation asks whether to restore factory settings. Files in /Calibration/ and /CalibrationAdv/, along with bands.ini, cables.ini, themes.ini and other user files, are not automatically deleted. For a complete cleanup, back them up and remove them manually.</p>
+<div class="warn">The confirmation dialog initially highlights Back. No destructive operation runs automatically. Recalibrate the touchscreen if global settings were reset. Repeat the required measurement calibrations. Before resetting, back up the firmware using Firmware → Dump Firmware and copy the SD settings and calibrations to a computer.</div>
+</section>
+<section id="s65"><h2>Firmware menu</h2>
+<p>Settings → Firmware provides two actions.</p>
+<p>• Dump Firmware saves the current firmware image as a .bin file in the root of the microSD card for backup or recovery.</p>
+<p>• Reset and enter DFU starts the STM32 DFU bootloader for programming new firmware.</p>
+<p>The full update procedure follows. Do not interrupt power during DFU.</p>
+</section>
+<section id="s66"><h2>SD card files and mode profiles</h2>
+<h3>Card layout</h3>
+<div class="table"><table>
+<tr><th>Path</th><th>Contents</th></tr>
+<tr><td>/Settings/bands.ini</td><td>Band definitions read at startup. If missing, Breeze tries to create a default file.</td></tr>
+<tr><td>/Settings/cables.ini</td><td>Cable names and VF presets read when the cable picker opens.</td></tr>
+<tr><td>/Settings/themes.ini</td><td>Breeze themes. Copy doc/themes.ini from the release package.</td></tr>
+<tr><td>/Settings/profiles.bin</td><td>Mode profiles that take priority over internal flash.</td></tr>
+<tr><td>/Calibration/*.cal</td><td>Main calibrations.</td></tr>
+<tr><td>/CalibrationAdv/CABLOW.CAL, CABHIGH.CAL, CABUHF.CAL</td><td>Dedicated cable calibration.</td></tr>
+<tr><td>/CalibrationAdv/LCLOW.CAL, LCHIGH.CAL, LCUHF.CAL, LCSRF.CAL</td><td>Dedicated LC calibration.</td></tr>
+<tr><td>/CalibrationAdv/LCADAPT.CAL</td><td>Open and short fixture compensation for LC Meter.</td></tr>
+<tr><td>/imgNN.bmp</td><td>BMP screenshots from Breeze measurement screens in the root directory.</td></tr>
+<tr><td>.bin file in the root directory</td><td>Firmware image created by Dump Firmware.</td></tr></table></div>
+<p>On a new card, create /Settings/ and copy cables.ini and themes.ini into it. Insert the card before switching on. Breeze creates /Calibration/, /CalibrationAdv/ and a default bands.ini as needed. Use FAT or exFAT. The H4 supports exFAT.</p>
+</section>
+<section id="s67"><h2>Mode profiles</h2>
+<p>For each mode, Breeze stores frequency limits, band selection, expansion, point count, graph and analysis type, calibration source and display options. Tap Plot or Apply in the band editor to write the profile. It is restored automatically the next time you enter that mode.</p>
+<p>• A valid /Settings/profiles.bin on the SD card takes priority.</p>
+<p>• If the card is unavailable or the file is missing or invalid, Breeze uses internal flash.</p>
+<p>• If neither source has a valid record, Breeze uses the defaults.</p>
+<p>The profile file is binary. Do not edit it by hand. To reset profiles, use Settings → Expert settings → Reset → Reset profiles or insert a newly prepared card. Global settings such as touch calibration, brightness and connection are stored separately in flash using Save config.</p>
+</section>
+<section id="s68"><h2>Backup and care</h2>
+<p>• Copy the entire card to a computer before updating firmware, replacing the card or trying different themes.</p>
+<p>• Dedicated cable and LC calibrations reside only on the card. Include /CalibrationAdv/ in your backup.</p>
+<p>• C0 resides in internal flash. To keep multiple calibrations, use Save → Save to SD card.</p>
+<p>• Switch off before inserting or removing a card, or wait until all writes finish. Never remove the card during a sweep, screenshot write or calibration.</p>
+<p>• In USB mass storage mode, eject the disk on the computer before switching modes or unplugging the cable.</p>
+<p>• After editing bands.ini, restart the analyzer. For themes.ini, tap Reload SD in the theme menu. For cables.ini, reopen the VF picker.</p>
+</section>
+<section id="s69"><h2>USB, files and firmware updates</h2>
+<h3>USB connection</h3>
+<p>Connect the NanoVNA-H4 to a computer using a USB data cable. The USB Connected screen offers two modes.</p>
+<p>• Serial / CDC. Compatible NanoVNA programs control the analyzer and read measurements through a virtual serial port. Choose this for normal PC operation. The status shows that PC control is active.</p>
+<p>• Mass Storage. The microSD card appears as a USB drive. Copy screenshots, make backups or update files in /Settings/ and /CalibrationAdv/. If the card is missing, this mode is unavailable and the screen reports that microSD is unavailable.</p>
+</section>
+<section id="s70"><h2>USB • computer control and microSD access</h2>
+<button class="shot" data-shot="54"><img src="images/54.png" width="480" height="320" alt="USB • computer control and microSD access" loading="lazy"><b>⤢</b></button>
+<p><strong>Serial / CDC</strong> lets a computer application control measurements. Active - PC control confirms the connection. To access files, finish communication with the application and select <strong>Mass Storage</strong>.</p>
+<button class="shot" data-shot="55"><img src="images/55.png" width="480" height="320" alt="USB • computer control and microSD access" loading="lazy"><b>⤢</b></button>
+<p>The second screen shows active microSD access. The serial channel reads Inactive. Wait for copying to finish, safely eject the drive in the operating system, then tap <strong>Cancel</strong>.</p>
+<p>If microSD unavailable appears, disconnect the analyzer from the computer. Check that the card is inserted and readable. Verify that the analyzer can see the files before reconnecting.</p>
+<p>Mass Storage pauses measurements and serial communication. The screen offers Cancel and reminds you to eject the drive in Windows first. Safely eject the disk on the computer before switching modes or disconnecting the cable. Then tap Cancel or unplug USB. The USB dialog indicates when the computer has access to the microSD card.</p>
+<p>Files on the home screen only previews and deletes screenshots in the root directory. Manage calibrations, themes and firmware images via USB mass storage or a card reader. Save S1P/S2P files in Profi.</p>
+</section>
+<section id="s71"><h2>Firmware update</h2>
+<h3>Update procedure</h3>
+<p>1. Download the latest NanoVNA-H4 firmware from the project releases page. Read the release notes and expand <strong>Assets</strong>.</p>
+<p><a href="https://github.com/ozzysv/NanoVNA-H4-Breeze/releases" target="_blank" rel="noopener">https://github.com/ozzysv/NanoVNA-H4-Breeze/releases</a></p>
+<p>2. Save the <strong>Breeze-*.bin</strong> file for the H4 to your computer, for example Breeze-0.9.0-0066.bin. The Source code archive contains project sources. Use the compiled .bin image for the update.</p>
+<p>3. Verify that the device is a NanoVNA-H4 with an STM32F303. Copy the microSD contents to your computer separately. The script backs up internal flash only.</p>
+<p>4. Extract the Windows scripts into a writable local folder and place one firmware image alongside them. Do not run scripts from inside an archive.</p>
+<div class="table"><table>
+<tr><th>File</th><th>Purpose</th></tr>
+<tr><td>01-Backup-and-Flash-H4-EN-v6.bat</td><td>Backs up all internal flash and writes the new firmware.</td></tr>
+<tr><td>02-Restore-H4-EN-v6.bat</td><td>Restores this analyzer’s flash from its saved image.</td></tr>
+<tr><td>dfu-util.exe and its DLLs</td><td>Communicate with the analyzer in DFU mode.</td></tr>
+<tr><td>Breeze-*.bin</td><td>Keep exactly one matching image in the script folder.</td></tr></table></div>
+<h3>Installing on Windows with the v6 script</h3>
+<p>5. Connect the analyzer with a USB data cable. Disconnect other DFU devices. In Breeze, choose <strong>Settings → Firmware → Reset and enter DFU</strong>. If another firmware is installed, follow its instructions for entering DFU.</p>
+<p>6. Run <strong>01-Backup-and-Flash-H4-EN-v6.bat</strong>. The script checks the connection, flash layout and image. Verify the filename and backup path. Type <strong>FLASH</strong> in uppercase and press Enter to confirm. Pressing Enter alone cancels the operation.</p>
+<p>7. The script reads 262,144 bytes of flash into Original-H4.bin, then writes the firmware. Keep the window open and leave the power and USB cable connected.</p>
+<p>8. When <strong>DONE</strong> appears, exit DFU and restart the H4 normally. Check the build under <strong>Settings → Version</strong>. Check profiles and calibration. Recalibrate if needed.</p>
+<div class="warn">DONE means dfu-util reported a successful write. The v6 script does not check a checksum or read flash back for comparison.</div>
+</section>
+<section id="s72"><h2>Restoring a backup</h2>
+<p>The script creates a folder next to the BAT files. Its name contains the DFU serial number. Keep the entire folder. The path has the following form.</p>
+<pre>Backup-H4-&lt;serial number&gt;\Original-H4.bin</pre>
+<div class="warn">If programming stops or Write failed or interrupted appears, do not start the H4 normally. Re-enter DFU and restore the analyzer from its own backup.</div>
+<p>1. Check that the Backup-H4-… folder containing Original-H4.bin is beside the restore script. If you moved it, put it back under its original name.</p>
+<p>2. Connect the same H4 in DFU mode. Run <strong>02-Restore-H4-EN-v6.bat</strong>. The script finds the backup by device serial number. Check the displayed path.</p>
+<p>3. Type <strong>RESTORE</strong> in uppercase and press Enter. This overwrites all internal flash, including current settings and calibrations. After DONE, exit DFU and restart the analyzer. Restore microSD files separately.</p>
+<h3>If the script does not start writing</h3>
+<div class="table"><table>
+<tr><th>Cause</th><th>Action</th></tr>
+<tr><td>Backup folder already exists</td><td>The script preserves the previous backup. Move the entire folder to a safe place before running a new installation.</td></tr>
+<tr><td>Missing or multiple images</td><td>Keep exactly one Breeze-*.bin file alongside the script.</td></tr>
+<tr><td>DFU device not found</td><td>Check the USB data cable, DFU mode, WinUSB driver and dfu-util libraries. Only one 0483:df11 device should be connected.</td></tr>
+<tr><td>Flash or image mismatch</td><td>Stop and check the model and release. Version 6 expects 128 pages of 2 KiB each. The Breeze image limit is 239,616 bytes.</td></tr></table></div>
+<h3>Alternative method • manual installation with dfu-util</h3>
+<p>Use this method instead of the installation script. Create a backup first. In DFU mode, run dfu-util -l and verify 0483:df11, alternate setting 0 and address 0x08000000. Run the following command in the image folder, substituting the actual filename.</p>
+<pre>dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D Breeze-0.9.0-0066.bin</pre>
+<p>Wait for programming to finish. The :leave option requests exit from DFU. Check the installed version. Skip this command if you have already updated successfully with the script.</p>
+</section>
+<section id="s73"><h2>What Files and Firmware save</h2>
+<h3>Finding a measurement screenshot</h3>
+<p>1. Tap <strong>Save</strong> on the graph. Wait for the microSD write to finish. Return to the home screen and open <strong>Files</strong>.</p>
+<p>2. Select a BMP file. Use &lt; and &gt; to turn pages and X to close the browser. Check the selected filename before deleting it.</p>
+<p>3. To copy a screenshot to your computer, choose <strong>Mass Storage</strong>. Files named imgNN.bmp are in the root of the card.</p>
+<h3>Saving the installed firmware</h3>
+<button class="shot" data-shot="56"><img src="images/56.png" width="480" height="320" alt="What Files and Firmware save" loading="lazy"><b>⤢</b></button>
+<p><strong>Settings → Firmware → Dump Firmware</strong> creates an image of the installed firmware. Copy the .bin file from the card to the computer and record the build number shown under <strong>Settings → Version</strong>.</p>
+<p><strong>Settings → Firmware → Reset and enter DFU</strong> puts the analyzer into update mode. Use this command once the image and the computer utility are ready.</p>
+<div class="warn">Back up /Settings/, /Calibration/ and /CalibrationAdv/ separately. Exporting firmware does not copy files from the microSD card.</div>
+<p>USB CDC control uses NanoVNA-H commands and protocols. See the original NanoVNA guide for the command list.</p>
+</section>
+<section id="s74"><h1>Chapter 8. Limitations, care and troubleshooting</h1>
+</section>
+<section id="s75"><h2>Measurement limitations</h2>
+<p>Breeze provides the measurement interface and display functions for the NanoVNA-H4. Its capabilities depend on the analyzer hardware. The limits below are based on the design, README and host tests for this build. Full metrological validation has not been performed across all hardware versions and measurement ranges.</p>
+<div class="table"><table>
+<tr><th>Item</th><th>Limit or range</th></tr>
+<tr><td>Compatibility</td><td>NanoVNA-H4 only, STM32F303, 480 × 320 display.</td></tr>
+<tr><td>RF frequency</td><td>Approximately 9 kHz to 900 MHz, extendable to 1.5 GHz using harmonics. Performance and accuracy vary with calibration, output power, surroundings and the device under test.</td></tr>
+<tr><td>Sweep points</td><td>51, 101, 201, 301 or 401.</td></tr>
+<tr><td>Measured quantities</td><td>S11 and S21 magnitude and phase, SWR and impedance-related values. The instrument cannot replace a spectrum analyzer, power meter or general-purpose impedance analyzer.</td></tr>
+<tr><td>Main calibration</td><td>Breeze requires Open, Short, Load, Isoln and Thru. A classic three-step one-port calibration does not appear as valid in Breeze.</td></tr>
+<tr><td>Calibration match</td><td>Range, point count and power must match. A different grid gives CAL INT, a sweep outside the limits gives CAL OFF and a power change gives CAL PWR.</td></tr>
+<tr><td>Input level</td><td>The RF ports cannot withstand transmitter power. The stated limit is about 0 dBm. Do not measure high-voltage or energized circuits.</td></tr>
+<tr><td>Cable Analysis</td><td>Automatic search is designed for about 0.4–120 m and VF 50–95%. Accuracy is not guaranteed. Valid LOW/HIGH data is required.</td></tr>
+<tr><td>Cable TDR</td><td>Distance ranges from 5 to 120 m. LOW/HIGH calibration is required. The upper frequency is about 900 MHz with UHF calibration and usually about 250 MHz without it.</td></tr>
+<tr><td>Cable Loss</td><td>S11 reflection or S21 transmission. The loss trace needs full main calibration. S11 automatic length needs the cable calibration pair. S21 automatic length uses phase slope and VF.</td></tr>
+<tr><td>LC Meter</td><td>Recommended ranges are 10 nH to 500 µH and 5 pF to 200 nF. The main sweep covers 50 kHz to 100 MHz. SRF search extends to about 900 MHz. These are not accuracy guarantees.</td></tr>
+<tr><td>LC fixture compensation</td><td>Perform dedicated OSL calibration and open/short fixture compensation. Repeat both after changing the fixture or leads.</td></tr>
+<tr><td>microSD</td><td>A FAT/exFAT card supports dedicated cable and LC calibrations, themes, screenshots and mode profiles. Functionality is limited without a card.</td></tr>
+<tr><td>Data export</td><td>Breeze saves screenshots. Use Profi to export S1P/S2P and other classic formats.</td></tr></table></div>
+</section>
+<section id="s76"><h2>Accuracy and repeatability</h2>
+<p>• Accuracy depends on calibration quality and reference plane, leads, adapters, output power, bandwidth, temperature, device connections and the hardware itself. Breeze makes no metrological accuracy guarantee.</p>
+<p>• A narrower bandwidth reduces noise but slows the sweep. More points show finer frequency detail and increase measurement time without automatically improving hardware calibration accuracy.</p>
+<p>• SWR, return loss and impedance calculations assume a 50 Ω reference. Take the actual reference conditions into account when interpreting measurements in other systems.</p>
+<p>• Cable Analysis assumes a uniform line. Branches, adapters, loss and impedance discontinuities introduce errors. Z0 is an estimate.</p>
+<p>• FFT sample spacing in TDR differs from physical distance resolution. Bandwidth, window, VF and frequency step determine resolution. Display interpolation adds no new frequency-domain information.</p>
+<p>• The fixture, leads, mounting, residual voltage and parasitic effects influence LC measurements. For small inductances and capacitances, fixture parasitics may be comparable to the component itself.</p>
+<p>• The LC, TDR and cable loss algorithms have not undergone full-range metrological validation on physical hardware. Verify critical measurements using an independent instrument.</p>
+<p>For classic one-port calibration, S1P/S2P export or the original workflow, open Profi. See the NanoVNA user guide for hardware specifications, classic calibration procedures and limitations.</p>
+</section>
+<section id="s77"><h2>Troubleshooting and maintenance</h2>
+<h3>Common questions</h3>
+<div class="table"><table>
+<tr><th>Symptom</th><th>Possible cause and action</th></tr>
+<tr><td>CAL OFF at the top</td><td>There is no valid main calibration or the sweep settings are outside the saved conditions. Repeat all five steps or load a valid calibration covering the range.</td></tr>
+<tr><td>CAL INT at the top</td><td>The sweep is within the calibration limits, but the range or point count differs. Continue for a quick check. For quantitative work, recalibrate or restore the original calibration grid.</td></tr>
+<tr><td>CAL PWR at the top</td><td>Restore the original power under Settings → Sweep → Output power or recalibrate.</td></tr>
+<tr><td>Red CAL CA in Cable Analysis or TDR</td><td>The CABLOW/CABHIGH pair is invalid or missing, or the card is unreadable. Perform cable calibration and check /CalibrationAdv/.</td></tr>
+<tr><td>Cable Loss shows CAL CA but still displays a trace</td><td>The cable calibration pair is missing or invalid. This warning takes priority even when full main calibration permits total loss in dB. S11 automatic length and the associated dB/100 m reading are unavailable. Recalibrate, enter the length manually for S11 or use S21.</td></tr>
+<tr><td>Cable Analysis cannot measure the cable</td><td>Open or short the far end and remove any matched load. Check VF, calibration, connections and line uniformity. Repeat cable calibration if necessary.</td></tr>
+<tr><td>Asterisk after the TDR upper frequency or a restricted upper limit</td><td>UHF calibration is missing or invalid. Complete the UHF part of cable calibration or use the lower frequency limit.</td></tr>
+<tr><td>Incorrect TDR distance or confusing reflections</td><td>Check VF, window and connections. Make sure the range covers the entire cable. Branches and multiple reflections produce several peaks.</td></tr>
+<tr><td>SRF displays “---”</td><td>No usable resonance was found. The component may be sound. Possible causes include high loss, poor contact or a value outside the recommended range. Check compensation and connections.</td></tr>
+<tr><td>No Q or |Z| plot</td><td>The component has not been identified, OSL or compensation is incomplete, readings are unstable or the SD card has a problem. Check the main reading and both compensation indicators.</td></tr>
+<tr><td>Cable or LC functions will not open</td><td>Check for a microSD card, a readable file system and dedicated calibration files in /CalibrationAdv/.</td></tr>
+<tr><td>Dedicated calibrations cannot be found</td><td>Cable and LC files reside in /CalibrationAdv/ and are absent from the main picker. Repeat calibration in the relevant mode.</td></tr>
+<tr><td>Screenshot missing from Files</td><td>Check the card, free space and any write errors. Look for imgNN.bmp in the root directory.</td></tr>
+<tr><td>No S1P/S2P in Files</td><td>Files shows screenshots only. Save S1P/S2P in Profi.</td></tr>
+<tr><td>PC does not recognize USB</td><td>Use a data cable. Try a different cable or USB port. Choose Serial / CDC. Windows normally installs the CDC driver automatically. Close other programs using the port.</td></tr>
+<tr><td>Mass Storage does not appear</td><td>The card is missing or unreadable. If microSD is unavailable, check the card and restart the instrument.</td></tr>
+<tr><td>PC communication fails after switching to serial</td><td>Keep Connection set to USB for ordinary PC control. Select Serial only for external serial hardware, then reconnect.</td></tr>
+<tr><td>Touch position is offset</td><td>Use Settings → Screen → Touch calibration. Run the touch test and save the configuration.</td></tr>
+<tr><td>Display is upside down or too dark</td><td>Under Settings → Screen, disable Flip display or adjust brightness. If the interface is unusable, reset global settings through Expert settings.</td></tr>
+<tr><td>No themes on SD</td><td>The file /Settings/themes.ini is missing, unreadable or incompatible with v1. Copy themes.ini from the release package and tap Reload SD.</td></tr>
+<tr><td>Band file changes have no effect</td><td>Bands load at startup. Restart after editing /Settings/bands.ini. Check the version header on the first line and the format of each record.</td></tr>
+<tr><td>Calibration file cannot be read</td><td>The file may be damaged, incompatible or in the wrong directory. Main calibrations load from /Calibration/. Dedicated modes read /CalibrationAdv/.</td></tr>
+<tr><td>Cannot enter DFU or update fails</td><td>Confirm that the instrument is an H4. Check the USB cable and port. Re-enter DFU and retry without interrupting power. For first installation, follow the current firmware’s DFU procedure.</td></tr>
+<tr><td>Unusual readings or invalid calibration after an update</td><td>Check the version and recalibrate. Newer versions may reject older internal calibration data or settings. Save calibrations to SD before updating.</td></tr>
+<tr><td>Incorrect battery reading or clock resets</td><td>Check battery voltage, VBAT offset and RTC settings. Restore defaults if necessary and save the configuration.</td></tr></table></div>
+</section>
+<section id="s78"><h2>Maintenance and backups</h2>
+<p>• Wipe the case regularly with a clean, dry, soft cloth. Before cleaning SMA connectors, turn the analyzer off and discharge static electricity. Never scrape the center contact with a metal tool.</p>
+<p>• Avoid moisture, excessive heat, strong magnetic fields, vibration and corrosive surroundings. Before working with high-power circuits, ensure that transmitter power cannot reach the RF ports.</p>
+<p>• Use a suitable USB cable and charger. Avoid lengthy cable or LC calibrations and firmware programming when the battery is low.</p>
+<p>• Keep the microSD card and slot clean. Check the orientation and never force the card into the slot.</p>
+<p>• Before updating firmware, replacing the card or making important measurements, back up the following items.</p>
+<p>1. The /Settings/, /Calibration/ and /CalibrationAdv/ directories and the screenshots in the root of the microSD card.</p>
+<p>2. The current firmware image using Settings → Firmware → Dump Firmware.</p>
+<p>3. The internal C0 calibration using the SD save option in the main calibration menu.</p>
+<p>• Store the analyzer in a dry place with the battery at about 50% charge. Recharge it periodically and protect it from heat.</p>
+<p>• If a problem persists after a configuration change or update, choose the appropriate action under Settings → Expert settings → Reset and recalibrate. For serious problems, reinstall the firmware via DFU. Confirm that you have backed up the card and calibration data before resetting.</p>
+<div class="warn">Breeze is under active development. Read the release notes and keep a recoverable copy of the previous firmware and SD card. Safety, compatibility and accuracy depend on the actual instrument, calibration standards and operating practices.</div>
+</section>
+<section id="s79"><h1>Appendix A. Menu reference</h1>
+<p>Use this appendix to locate a function. Menu entries change with hardware options, the SD card, calibration status and the current mode. If an entry differs, follow the display on your instrument.</p>
+</section>
+<section id="s80"><h2>Home screen</h2>
+<div class="table"><table>
+<tr><th>Row</th><th>Buttons</th></tr>
+<tr><td>First</td><td>Frequency response, Antenna SWR, Antenna analysis</td></tr>
+<tr><td>Second</td><td>Multi Band SWR, Cable tools, LC Meter</td></tr>
+<tr><td>Third</td><td>Settings, Files, Profi</td></tr></table></div>
+</section>
+<section id="s81"><h2>Measurement setup menus</h2>
+<div class="table"><table>
+<tr><th>Mode</th><th>Main entries</th></tr>
+<tr><td>Antenna SWR / Multi Band SWR</td><td>Bands / range, SWR scale, SWR limit, Sweep Points, Calibration, Back, Plot</td></tr>
+<tr><td>Frequency response</td><td>Bands / range, Graph, Filter analysis, Sweep Points, Calibration, Back, Plot</td></tr>
+<tr><td>Antenna analysis</td><td>Bands / range, Graph, Analysis, Sweep Points, Calibration, Back, Plot</td></tr>
+<tr><td>Cable tools</td><td>Cable Analysis, Cable TDR, Cable Loss, Back</td></tr>
+<tr><td>Cable Analysis</td><td>Measure, Velocity factor / Known length, Calibration, Back, Measure cable</td></tr>
+<tr><td>Cable TDR</td><td>Distance range, Velocity factor, Window, Calibration, Back, Plot</td></tr>
+<tr><td>Cable Loss</td><td>Frequency range, Method, Cable length, Sweep Points, Calibration, Back, Plot</td></tr>
+<tr><td>LC Meter</td><td>Back, Calibration →, &gt;0&lt;, Plot Q / Plot |Z|</td></tr>
+<tr><td>LC plot</td><td>Back, Auto / Full, Redraw, Save</td></tr></table></div>
+</section>
+<section id="s82"><h2>Calibration menus</h2>
+<div class="table"><table>
+<tr><th>Menu</th><th>Entries</th></tr>
+<tr><td>Main calibration</td><td>Calibrate, Save, Reset, current calibration (C0 / file / not set), Back</td></tr>
+<tr><td>Main calibration wizard</td><td>Open, Short, Load, Isoln, Thru, Done, Back</td></tr>
+<tr><td>Save calibration</td><td>C0, Save to SD card, Back</td></tr>
+<tr><td>Load calibration</td><td>C0 and .cal files on SD, Prev, Next, Back</td></tr>
+<tr><td>Cable calibration wizard</td><td>Open, Short, Load, Isoln, Thru, Done, Back</td></tr>
+<tr><td>LC calibration wizard</td><td>Open, Short, Load, Done, Back</td></tr></table></div>
+<div class="warn">For main and cable calibration, Done is available after all five steps. LC calibration requires only the first three. Breeze omits the classic RAM-only calibration option.</div>
+</section>
+<section id="s83"><h2>Settings menus</h2>
+<div class="table"><table>
+<tr><th>Menu</th><th>Entries</th></tr>
+<tr><td>Settings</td><td>Save config, Screen, Sweep, Theme, Date/time, Connection, Version, Expert settings, Firmware, Back</td></tr>
+<tr><td>Screen</td><td>Touch calibration, touch test, brightness, Flip display, Back</td></tr>
+<tr><td>Sweep</td><td>Sweep Points, Bandwidth, Output power, Enhanced Response, Back</td></tr>
+<tr><td>Theme</td><td>Four themes per page, previous page, next page, Reload SD, Back, Apply</td></tr>
+<tr><td>Date/time</td><td>Set date, set time, RTC calibration, RTC 512, Back</td></tr>
+<tr><td>Connection</td><td>Connection (USB or serial), serial speed, Back</td></tr>
+<tr><td>Expert settings</td><td>Threshold, TCXO, VBAT offset, IF offset, Remember state, Mode, Separator, USB device UID, Reset, Reset and enter DFU, Back</td></tr>
+<tr><td>Reset</td><td>Reset hardware settings, clear calibration, reset profiles, factory reset, Back</td></tr>
+<tr><td>Firmware</td><td>Dump Firmware, Reset and enter DFU, Back</td></tr></table></div>
+</section>
+<section id="s84"><h2>Other controls</h2>
+<div class="table"><table>
+<tr><th>Screen</th><th>Buttons or actions</th></tr>
+<tr><td>Files / microSD</td><td>Delete, &lt; (previous), &gt; (next), X (exit)</td></tr>
+<tr><td>USB Connected</td><td>Serial / CDC, Mass Storage and Cancel while in mass storage mode</td></tr>
+<tr><td>Standard graphs</td><td>Back, Zoom, Save, Memory or Back, Analysis, Save, Memory</td></tr>
+<tr><td>Antenna Tune</td><td>Back, Bands, Zoom, Save</td></tr>
+<tr><td>Multi Band SWR</td><td>Back, Up, Down, Open</td></tr>
+<tr><td>LC plot</td><td>Back, Auto / Full, Redraw, Save</td></tr>
+<tr><td>Calibration / numeric entry</td><td>OK, Cancel</td></tr></table></div>
+<p>SWR scale and SWR limit cycle through fixed choices. The button displays the current value. In Antenna analysis the second bottom button is Analysis. It cycles through OFF, Resonance, Min SWR and RES + MIN. In Frequency response the second button is Zoom.</p>
+</section>
+<section id="s85"><h2>On-screen labels</h2>
+<p>On the Measurements home screen, choose a mode using the labels in the left column. The tables below explain common controls shown in the screenshots.</p>
+<div class="table"><table>
+<tr><th>Label</th><th>Purpose</th></tr>
+<tr><td>Frequency response</td><td>Measure transmission and input match</td></tr>
+<tr><td>Antenna SWR / Antenna Tune</td><td>Set up an SWR sweep and tune a single band</td></tr>
+<tr><td>Antenna analysis</td><td>Inspect antenna impedance and matching</td></tr>
+<tr><td>Multi Band SWR</td><td>Compare the best SWR across several bands</td></tr>
+<tr><td>Cable tools</td><td>Analyze a cable, locate reflections or measure loss</td></tr>
+<tr><td>LC Meter</td><td>Measure inductance and capacitance</td></tr>
+<tr><td>Settings / Files / Profi</td><td>Configure the analyzer, browse screenshots or open the classic interface</td></tr></table></div>
+<h3>Setup and measurement</h3>
+<div class="table"><table>
+<tr><th>Label</th><th>Purpose</th></tr>
+<tr><td>Bands / range</td><td>Select bands or set sweep limits</td></tr>
+<tr><td>Graph / Plot</td><td>Select the graph type or open the plot</td></tr>
+<tr><td>Sweep Points</td><td>Set the number of frequency points</td></tr>
+<tr><td>SWR scale / SWR limit</td><td>Set the upper display limit or the SWR threshold</td></tr>
+<tr><td>Calibration / Calibrate</td><td>Open the calibration menu or start calibration</td></tr>
+<tr><td>Open / Short / Load</td><td>Measure an open circuit, a short circuit or a matched load</td></tr>
+<tr><td>Isoln / Thru / Done</td><td>Measure isolation, measure a through connection or finish calibration</td></tr>
+<tr><td>Measure cable / Details</td><td>Run a cable measurement or inspect the detailed results</td></tr>
+<tr><td>Velocity factor / Known length</td><td>Enter the propagation speed as a percentage of light speed or enter the measured physical length</td></tr>
+<tr><td>Plot Q / Plot |Z|</td><td>Open the quality factor or impedance magnitude plot</td></tr>
+<tr><td>Auto / Full / Redraw</td><td>View the peak or dip, show the full range or repeat the sweep</td></tr>
+<tr><td>Back / Zoom</td><td>Return to the previous screen or change magnification</td></tr>
+<tr><td>Save / Memory</td><td>On a graph, capture a screenshot or access trace memory</td></tr></table></div>
+<div class="warn">In a list, Open opens the selected entry. In the calibration menu, Open identifies the open-circuit standard. In Cable Analysis, OPEN indicates that the far end of the cable is open.</div>
+</section>
+<section id="s86"><h1>Appendix B. SD card files and formats</h1>
+</section>
+<section id="s87"><h2>Directory structure</h2>
+<div class="table"><table>
+<tr><th>Path</th><th>Description</th></tr>
+<tr><td>/Settings/bands.ini</td><td>Band definitions read at startup.</td></tr>
+<tr><td>/Settings/cables.ini</td><td>Cable presets read when the VF picker opens.</td></tr>
+<tr><td>/Settings/themes.ini</td><td>Breeze themes read when the theme menu opens or the file is reloaded.</td></tr>
+<tr><td>/Settings/profiles.bin</td><td>Mode profiles. A valid file takes priority over flash.</td></tr>
+<tr><td>/Calibration/</td><td>General or main calibration files (.cal).</td></tr>
+<tr><td>/CalibrationAdv/</td><td>Cable calibration, LC calibration and fixture compensation.</td></tr>
+<tr><td>/imgNN.bmp</td><td>Breeze screenshots in the card’s root directory.</td></tr>
+<tr><td>.bin file in the root directory</td><td>Firmware image created by Dump Firmware.</td></tr></table></div>
+<p>Breeze supports FAT and exFAT. On a PC, create /Settings/ on a new card and copy cables.ini and themes.ini into it. The analyzer creates /Calibration/, /CalibrationAdv/ and a default bands.ini when needed. Insert the card before switching on to load the bands. After editing a file, restart or reload it as appropriate.</p>
+</section>
+<section id="s88"><h2>bands.ini</h2>
+<p>The first line must read</p>
+<pre># Breeze bands v1</pre>
+<p>Each following record defines one band. Enter the name in double quotes, the start frequency, the stop frequency and true or false, separated by commas. Frequencies are in hertz and must be in ascending order. The last field determines whether the band appears in the quick list.</p>
+<div class="table"><table>
+<tr><th>Record</th><th>Meaning</th></tr>
+<tr><td>&quot;160m&quot;,1810000,2000000,true</td><td>160 m band, included in the quick list.</td></tr>
+<tr><td>&quot;20m&quot;,14000000,14350000,true</td><td>20 m band, included in the quick list.</td></tr>
+<tr><td>&quot;FM&quot;,88000000,108000000,false</td><td>FM broadcast band, outside the quick list.</td></tr>
+<tr><td>&quot;70cm&quot;,430000000,440000000,false</td><td>70 cm band, outside the quick list.</td></tr></table></div>
+<p>• Use ASCII characters that the instrument font can display.</p>
+<p>• Lines beginning with # or ; can be comments. Empty lines are ignored.</p>
+<p>• Duplicate names, formatting errors or invalid frequencies can prevent the entire file from loading. The analyzer falls back to built-in bands and may recreate the default file.</p>
+<p>• Only amateur bands with wavelength labels such as 20m or 70cm are automatically shaded on graphs. Broadcast, CB and other names generally receive no shading.</p>
+<p>• The Bands button selects existing entries. Add or edit definitions on a PC.</p>
+<p>• The file is read at startup. Restart the instrument after making changes.</p>
+</section>
+<section id="s89"><h2>cables.ini</h2>
+<p>Each line defines one cable. Enclose the cable name in double quotes and follow it with a comma and the velocity factor.</p>
+<div class="table"><table>
+<tr><th>Record</th><th>Meaning</th></tr>
+<tr><td>&quot;RG-58/U 52R PE (Belden 9201)&quot;, 0.66</td><td>Cable name and VF of 0.66 (66%).</td></tr>
+<tr><td>&quot;LMR-400&quot;, 0.85</td><td>LMR-400, 85%.</td></tr>
+<tr><td>&quot;RG-174 Foam (Belden 7805R)&quot;, 0.735</td><td>VF of 0.735 (73.5%).</td></tr></table></div>
+<p>• Enclose the name in double quotes. VF is a dimensionless ratio from 0.01 to 1. The analyzer displays it as a percentage.</p>
+<p>• A # or ; can introduce a comment at the end of a line. Invalid records are skipped.</p>
+<p>• The file is read when you open the list on the VF entry screen. If the card is missing or unreadable, the picker may show “Cannot read cables.ini” or “No valid cables”. You can still enter VF manually.</p>
+<p>• Embedded quotation marks, control characters or excessive name length can cause an entry to be rejected. ASCII names are recommended.</p>
+</section>
+<section id="s90"><h2>themes.ini</h2>
+<p>The required first line is</p>
+<pre># Breeze themes v1</pre>
+<p>The file then contains a [settings] section and one or more theme sections. In [settings], active=theme_name selects the current theme. Each theme section has its own name.</p>
+<div class="table"><table>
+<tr><th>Part</th><th>Example</th></tr>
+<tr><td>Header</td><td># Breeze themes v1</td></tr>
+<tr><td>Settings</td><td>[settings] / active=Breeze</td></tr>
+<tr><td>Theme section</td><td>[Breeze]</td></tr>
+<tr><td>Colors</td><td>background=#0C131D / text=#F0F5F9</td></tr>
+<tr><td>Opacity</td><td>overlay_opacity=70</td></tr></table></div>
+<p>• Colors use #RRGGBB. The range for overlay_opacity is 0 to 100.</p>
+<p>• Missing color keys take the built-in Breeze defaults. Unknown keys are ignored.</p>
+<p>• Theme names have a length limit. Use ASCII letters, digits, spaces, underscores and hyphens. The names settings and DEFAULT are reserved.</p>
+<p>• If the file is missing, malformed or unsupported, the analyzer may report no themes on SD or use the built-in theme. The supplied doc/themes.ini contains five complete themes and is a useful template.</p>
+<p>• Apply saves the selection, Reload SD reads the file again and Back cancels the preview.</p>
+<p>• Themes affect only Breeze. Keep the file small and the formatting simple.</p>
+<p>For the full set of keys, default values and five palettes, see doc/themes.ini and the theme definitions in the firmware source.</p>
+</section>
+<section id="s91"><h2>Profiles, calibration and temporary files</h2>
+<p>• /Settings/profiles.bin stores binary mode profiles with frequencies, graphs, point counts, calibration sources and other options. It takes priority over internal flash. Do not edit it manually.</p>
+<p>• /Calibration/*.cal files are main calibrations available from the main picker. C0 resides in internal flash, not on the card.</p>
+<p>• In /CalibrationAdv/, CABLOW.CAL, CABHIGH.CAL and CABUHF.CAL hold the cable calibration. LCLOW.CAL, LCHIGH.CAL, LCUHF.CAL and LCSRF.CAL hold the LC calibration. LCADAPT.CAL contains LC fixture compensation.</p>
+<p>• Temporary or recovery files with extensions such as .TMP, .BAK, .TXN and .NEW may appear in the same directory during a save or update. They are part of the write operation. Do not edit them or remove the card during a write.</p>
+<p>• Breeze names screenshots imgNN.bmp in the root directory. Delete removes only the selected screenshot.</p>
+<p>• Dump Firmware creates a .bin image in the root directory. Firmware updates use a .bin file on a PC. You do not need to put it on the card.</p>
+<p>• Use ASCII for custom file, band and theme names. Unsupported characters may not display correctly.</p>
+</section>
+<section id="s92"><h2>Preparing a new card and removing it safely</h2>
+<p>1. Format the card on a PC as FAT or exFAT.</p>
+<p>2. Create Settings in the root directory and copy cables.ini and themes.ini into it.</p>
+<p>3. Insert the card and switch on the instrument. Breeze reads bands and profiles and creates calibration directories as needed.</p>
+<p>4. Before using the cable and LC functions for the first time, complete their dedicated calibrations to create the files in /CalibrationAdv/.</p>
+<p>5. In USB mass storage mode, eject the disk on the computer before tapping Cancel on the instrument or unplugging USB.</p>
+<p>6. Keep the card inserted during sweeps, screenshot writes, calibration and firmware programming. Back up the entire card regularly.</p>
+</section>
+<section id="s93"><h1>Appendix C. Glossary, controls and version information</h1>
+</section>
+<section id="s94"><h2>Glossary</h2>
+<div class="table"><table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>S11</td><td>Reflection coefficient at port 1. Used for antenna SWR, antenna analysis, cable reflection and LC measurements.</td></tr>
+<tr><td>S21</td><td>Transmission coefficient from port 1 to port 2. Used for frequency response and cable loss by transmission.</td></tr>
+<tr><td>SWR</td><td>Voltage standing wave ratio derived from the reflection coefficient. The closer to 1, the better the match.</td></tr>
+<tr><td>Return loss</td><td>Reflection loss in dB. A nearly perfect match may appear as “No reflection”.</td></tr>
+<tr><td>Z0</td><td>Reference or characteristic impedance. The ports are nominally 50 Ω. Cable Analysis estimates Z0.</td></tr>
+<tr><td>VF</td><td>Velocity factor. The ratio of signal speed in a medium to the speed of light in vacuum, often given as a percentage.</td></tr>
+<tr><td>TDR</td><td>Time-domain reflectometry. A transform of the S11 frequency response reveals reflections along a line.</td></tr>
+<tr><td>SRF</td><td>Self-resonant frequency. Parasitic effects cause a component to depart from ideal inductive or capacitive behavior.</td></tr>
+<tr><td>OSL</td><td>Open, short and load calibration. LC calibration uses these three steps.</td></tr>
+<tr><td>SOLT</td><td>Short, open, load and through calibration. Breeze also requires isolation, making five steps in the main calibration.</td></tr>
+<tr><td>Isolation</td><td>Calibration step measuring leakage between the two ports.</td></tr>
+<tr><td>Through</td><td>Calibration step in which the two ports are connected directly.</td></tr>
+<tr><td>Reference plane</td><td>The point where calibration standards connect. Test leads, adapters and fixtures can shift it.</td></tr>
+<tr><td>Interpolated calibration</td><td>The analyzer interpolates coefficients when the sweep is within the calibration limits but the range or point count differs.</td></tr>
+<tr><td>CAL PWR</td><td>Output power differs from the setting used when the calibration was saved.</td></tr>
+<tr><td>C0</td><td>The single internal main calibration slot in Breeze.</td></tr>
+<tr><td>Mode profile</td><td>Saved range, graph, point count, calibration source and other settings for a mode.</td></tr>
+<tr><td>IF bandwidth</td><td>Intermediate-frequency bandwidth. A narrower bandwidth lowers noise and slows the sweep.</td></tr>
+<tr><td>Enhanced Response</td><td>Advanced S21 correction option.</td></tr>
+<tr><td>DFU</td><td>STM32 Device Firmware Upgrade mode.</td></tr>
+<tr><td>CH0 / CH1</td><td>Hardware channels for ports 1 and 2. S11 uses CH0. S21 uses CH0 → CH1.</td></tr>
+<tr><td>Profi</td><td>The original classic NanoVNA interface.</td></tr></table></div>
+</section>
+<section id="s95"><h2>Controls and display conventions</h2>
+<p>• Touch menus, buttons, traces and list rows to select them. Move the jog switch up or down to move the highlight or marker, then press to confirm. In TDR, a long press switches between marker control and the bottom buttons.</p>
+<p>• M1 is normally manual. M2 is automatic and may mark minimum SWR, maximum Q, minimum |Z| or the strongest TDR reflection. In Antenna Tune, yellow marks the target frequency and white marks minimum SWR.</p>
+<p>• Save on a Breeze measurement screen records a BMP screenshot. Save in the main calibration menu stores a calibration. Dump Firmware saves a firmware image.</p>
+<p>• Memory holds a trace in RAM for the current session. Use Save to write a screenshot to the card.</p>
+<p>• The top calibration indicator shows how well the loaded calibration matches the current settings. Check it after changing mode, frequency limits, point count or output power.</p>
+<p>• Labels change with the settings. The 2:1 bandwidth label follows the SWR limit. Plot Q or Plot |Z| depends on the component. Auto and Full identify the current view.</p>
+<p>• Classic calibration, trace display and S1P/S2P export in Profi do not change the dedicated Breeze display logic. Breeze still checks all five main calibration steps.</p>
+</section>
+<section id="s96"><h2>Key differences from the classic interface</h2>
+<div class="table"><table>
+<tr><th>Item</th><th>Breeze</th><th>Profi (classic)</th></tr>
+<tr><td>Home screen</td><td>Nine touch controls</td><td>Classic menus and traces</td></tr>
+<tr><td>Main calibration</td><td>All five SOLT steps including isolation</td><td>Classic one-port or two-port procedure</td></tr>
+<tr><td>Internal slots</td><td>C0 only</td><td>Classic slot and recall controls</td></tr>
+<tr><td>Cable / LC</td><td>Automatically loads data from /CalibrationAdv/</td><td>No dedicated Breeze pages</td></tr>
+<tr><td>Saving data</td><td>Save captures a BMP</td><td>SD menu saves S1P/S2P</td></tr>
+<tr><td>Themes</td><td>Breeze themes from SD</td><td>Original appearance</td></tr>
+<tr><td>Bands / range</td><td>Band selection and percentage expansion</td><td>Classic stimulus menu</td></tr>
+<tr><td>Expansion</td><td>Percentage of the absolute edge frequencies, not of the bandwidth</td><td>Not applicable</td></tr></table></div>
+</section>
+<section id="s97"><h2>Documentation, sources and licenses</h2>
+<p>Guide version 1.1 covers the NanoVNA-H4 running Breeze 0.9.0-0066. The base firmware is NanoVNA-H 1.2.50.</p>
+<p>The descriptions, operating ranges and limitations draw on the Breeze project documentation. For information on NanoVNA-H hardware and the classic interface, see the original NanoVNA user guide.</p>
+<p>• Breeze project — <a href="https://github.com/ozzysv/NanoVNA-H4-Breeze" target="_blank" rel="noopener">https://github.com/ozzysv/NanoVNA-H4-Breeze</a></p>
+<p>• Project website and interactive demo — <a href="https://ozzysv.github.io/NanoVNA-H4-Breeze/" target="_blank" rel="noopener">https://ozzysv.github.io/NanoVNA-H4-Breeze/</a></p>
+<p>• Illustrations include NanoVNA-H4 screenshots, images from the Breeze repository gallery and screens generated by the tools/sim simulator for version 0.9.0-0066. Some menus were reproduced in the simulator using the interface code. Readings are illustrative.</p>
+<p>• Breeze and NanoVNA software are distributed under the GNU General Public License (GPL).</p>
+<p>Breeze is a community project. This firmware and guide are unofficial NanoVNA resources. The guide is provided as is, without express or implied warranties.</p>
+<div class="warn">If the instrument behaves differently from this guide, follow the on-screen instructions and the release notes for the installed version. Report issues and suggest improvements through the project repository.</div>
+</section>
+<section id="s98"><h2>Original source and copyright</h2>
+<p>This English edition is based on Ukrainian edition 1.1, adapted from the Breeze User Guide, version 1.0, dated 20 December 2026, prepared by the Chinese NanoVNA-H4 Breeze community. The Ukrainian edition introduced English-language screenshots, clarified technical explanations and added a quick reference to the controls.</p>
+<p>• Original guide — <a href="https://github.com/hugen79/NanoVNA-H4-Breeze" target="_blank" rel="noopener">https://github.com/hugen79/NanoVNA-H4-Breeze</a></p>
+<p>© 2026 The original text belongs to its authors in the Chinese NanoVNA-H4 Breeze community. Rights to illustrations and other materials remain with their respective owners.</p>
+<h3>English translation</h3>
+<p>English translation by ozzy.sv with assistance from ChatGPT (OpenAI).</p>
+</section>
+</body></html>
