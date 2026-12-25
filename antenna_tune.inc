@@ -26,6 +26,13 @@ static void multi_resume(void);
 static void multi_leave(void);
 static bool multi_frame(bool completed);
 
+static unsigned tune_display_limit(void){return file_view?at.file_limit:tune_limit;}
+static int tune_marker_index(void){return file_view?at.file_marker:markers[0].index;}
+static uint32_t tune_frequency(int i){
+  if(!file_view)return getFrequency(i);
+  breeze_response_sweep_t sw={{at.start,at.stop},at.n,0};
+  return breeze_response_frequency(&sw,i);
+}
 static int tune_nearest(uint32_t f) {
   int a=0,b=sweep_points-1;
   while (a<b) {
@@ -50,6 +57,7 @@ static void tune_restore_range(void) {
   at.zoom_change=false;
 }
 static void tune_zoom(void) {
+  if(file_view)return;
   uint32_t f=getFrequency(markers[0].index);
   uint32_t span=at.base_stop-at.base_start;
   if (!span) return;
@@ -108,6 +116,7 @@ static bool tune_band_return(void) {
   return true;
 }
 static void tune_menu(bool bands) {
+  if(file_view){breeze_show_launcher();return;}
   tune_restore_range();
   if (mb.detail) {
     if (!bands) {multi_resume();return;}
@@ -122,24 +131,43 @@ static void tune_menu(bool bands) {
   menu_draw(-1);
 }
 
+// Shared by Tune and Response. Keep the plot visible during format selection.
+enum { SAVE_BACK=1, SAVE_BMP, SAVE_S2P, SAVE_WAIT };
+static H4_UI_CCM_ZERO uint8_t graph_save;
+static void graph_save_draw(unsigned focus);
+static void graph_save_touch(int x,int y);
+static void graph_save_lever(uint16_t status);
+
 static void tune_touch(int x,int y) {
   touch_wait_release();
+  if(graph_save){graph_save_touch(x,y);return;}
+  if(file_view){
+    if(y>=178 && y<270 && x>=8 && x<472){
+      at.file_marker=((x-8)*(at.n-1)+231)/463;at.dirty=true;
+    }else if(y>=289 && y<315){
+      if(x>=7 && x<238)breeze_show_launcher();
+      else if(x>=243 && x<474)h4_capture_screen();
+    }
+    return;
+  }
   if (y<289 || y>=315 || x<7 || x>=474 || (x-7)%118>=113) return;
   switch ((x-7)/118) {
     case 0: tune_menu(false); break;
     case 1: tune_menu(true); break;
     case 2: tune_zoom(); break;
-    case 3: h4_capture_screen(); break;
+    case 3: graph_save_draw(SAVE_BMP); break;
   }
 }
 static void tune_update(void);
 static void tune_lever(uint16_t status) {
+  if(graph_save){graph_save_lever(status);return;}
   if (status&EVT_BUTTON_SINGLE_CLICK) {tune_menu(false);return;}
   unsigned repeat=0;
   do {
     if (!(status&(EVT_UP|EVT_DOWN))) break;
-    int i=markers[0].index,step=1+(repeat++>>MARKER_SPEEDUP);
+    int i=tune_marker_index(),step=1+(repeat++>>MARKER_SPEEDUP);
     i+=(status&EVT_UP)?step:-step;
+    if(file_view){at.file_marker=i<0?0:i>=at.n?at.n-1:i;tune_update();continue;}
     tune_move(i<0?0:i>=sweep_points?sweep_points-1:i);
     if (at.ready && at.n==sweep_points && at.start==getFrequency(0) &&
         at.stop==getFrequency(at.n-1)) tune_update();
@@ -268,21 +296,25 @@ static void at_digits(const char *s,pixel_t color) {
   at_digits_rect(s,color,AT_DIGIT_X,AT_DIGIT_Y,AT_DIGIT_W,AT_DIGIT_H);
 }
 
-static void tune_background(void) {
+static void tune_buttons(void) {
   static const char *const keys[]={S_LARROW " Back","Bands","Zoom","Save"};
+  int w=file_view?231:113;
+  for (int i=0;i<(file_view?2:4);i++) {
+    int x=7+(w+5)*i;
+    pixel_t bg=i?GRID_TILE:GRID_EXIT;
+    grid_fill(x,289,w,26,AT_RULE);
+    grid_fill(x+1,290,w-2,24,bg);
+    char zoom_label[12];
+    const char *key=file_view && i?"Save BMP":keys[i];
+    if (i==2) {plot_printf(zoom_label,sizeof(zoom_label),"Zoom x%u",at.zoom);key=zoom_label;}
+    grid_text(x+w/2,302,key,band_tile_font(key,110,22),110,GRID_TEXT,bg);
+  }
+}
+static void tune_background(void) {
   grid_fill(0,0,480,320,AT_BG);
   breeze_header_begin("Antenna Tune",31);
-  for (int i=0;i<4;i++) {
-    grid_fill(188,59+25*i,285,1,GRID_BORDER);
-    int x=7+118*i;
-    pixel_t bg=i?GRID_TILE:GRID_EXIT;
-    grid_fill(x,289,113,26,AT_RULE);
-    grid_fill(x+1,290,111,24,bg);
-    char zoom_label[12];
-    const char *key=keys[i];
-    if (i==2) {plot_printf(zoom_label,sizeof(zoom_label),"Zoom x%u",at.zoom);key=zoom_label;}
-    grid_text(x+57,302,key,band_tile_font(key,110,22),110,GRID_TEXT,bg);
-  }
+  for(int i=0;i<4;i++)grid_fill(188,59+25*i,285,1,GRID_BORDER);
+  tune_buttons();
   grid_fill(7,177,466,94,AT_RULE);
   grid_fill(8,178,464,92,AT_GRAPH);
 }
@@ -303,7 +335,7 @@ static void tune_row_marker(int x,int cy,int number,pixel_t color) {
   lcd_bulk(x,cy-MARKER_HEIGHT/2,MARKER_WIDTH,MARKER_HEIGHT);
 }
 static void tune_row(int row,const char *name,const char *value) {
-  if (!menu_tile_changed(3+row,tune_limit,value)) return;
+  if (!menu_tile_changed(3+row,tune_display_limit(),value)) return;
   int y=46+25*row;
   int width=aa_width(&aa_font_13,name);
   grid_fill(188,y-11,285,23,AT_BG);
@@ -316,7 +348,7 @@ static void tune_row(int row,const char *name,const char *value) {
 }
 // Keep the selected band identity while zoom changes the active sweep.
 static bool tune_band_matches(void) {
-  return band_applied && band_last.start==at.base_start && band_last.stop==at.base_stop;
+  return !file_view && band_applied && band_last.start==at.base_start && band_last.stop==at.base_stop;
 }
 static int tune_band(void) {
   if (mb.detail) return mb.list[mb.selected];
@@ -328,15 +360,15 @@ static int tune_band(void) {
 static float tune_edge(uint32_t f) {
   if (f<at.start || f>at.stop) return 0;
   int i=tune_nearest(f);
-  uint32_t fi=getFrequency(i);
+  uint32_t fi=tune_frequency(i);
   if (fi==f) return at.value[i];
   int j=fi<f?i+1:i-1;
   if (j<0 || j>=at.n || !at.value[i] || !at.value[j]) return 0;
   return at.value[i]+(at.value[j]-at.value[i])*
-      ((float)((int32_t)f-(int32_t)fi)/((int32_t)getFrequency(j)-(int32_t)fi));
+      ((float)((int32_t)f-(int32_t)fi)/((int32_t)tune_frequency(j)-(int32_t)fi));
 }
 static uint32_t tune_cross(int i,int j,float limit) {
-  uint32_t a=getFrequency(i),b=getFrequency(j);
+  uint32_t a=tune_frequency(i),b=tune_frequency(j);
   float k=(limit-at.value[i])/(at.value[j]-at.value[i]);
   return a<b?a+(uint32_t)((b-a)*k+0.5f):a-(uint32_t)((a-b)*k+0.5f);
 }
@@ -349,8 +381,8 @@ static void tune_bandwidth(char *buf,int size,float limit) {
   // At full span, report the measured lower bound if the band is clipped.
   // In zoomed views, an incomplete bandwidth remains unavailable.
   if (at.zoom>1 && (!left || !right)) {strcpy(buf,"---");return;}
-  uint32_t lo=left?tune_cross(a,a-1,limit):getFrequency(a);
-  uint32_t hi=right?tune_cross(b,b+1,limit):getFrequency(b);
+  uint32_t lo=left?tune_cross(a,a-1,limit):tune_frequency(a);
+  uint32_t hi=right?tune_cross(b,b+1,limit):tune_frequency(b);
   plot_printf(buf,size,"%s%qHz",left&&right?"":">=",hi-lo);
 }
 static void tune_advice(uint32_t target) {
@@ -359,14 +391,14 @@ static void tune_advice(uint32_t target) {
   // Do not infer antenna length from a boundary, clipped trace or multiple bands.
   if (i>0 && i<at.n-1 && target && at.value[i-1]>at.value[i] && at.value[i+1]>at.value[i] &&
       !(tune_band_matches() && (band_last_mask&(band_last_mask-1)))) {
-    uint32_t best=getFrequency(i);
+    uint32_t best=tune_frequency(i);
     uint32_t delta=best<target?target-best:best-target;
     float percent=100.0f*delta/target;
     if (delta && percent<100 && percent>=0.05f)
-      plot_printf(action,sizeof(action),"%s ~ %.1f%%",best<target?"SHORTEN":"LENGTHEN",percent);
+      plot_printf(action,sizeof(action),"%s %.1f%%",best<target?"SHORTEN":"LENGTHEN",percent);
   }
   if (i>=0 && target) {
-    uint32_t best=getFrequency(i);
+    uint32_t best=tune_frequency(i);
     uint32_t delta=best<target?target-best:best-target;
     if (delta) plot_printf(why,sizeof(why),"Minimum %qHz %s target",delta,best<target?"below":"above");
     else strcpy(why,"Minimum at target");
@@ -409,7 +441,7 @@ static uint32_t tune_tiles(int x0,int x1) {
 }
 static uint32_t tune_marker_tiles(int i) {
   if (i<0 || i>=at.n) return 0;
-  int x=tune_x(getFrequency(i))-X_MARKER_OFFSET;
+  int x=tune_x(tune_frequency(i))-X_MARKER_OFFSET;
   return tune_tiles(x,x+MARKER_WIDTH-1);
 }
 static inline void tune_pixel(int x,int y,int left,int w,pixel_t color) {
@@ -445,23 +477,27 @@ static int tune_first_x(int x) {
   int lo=0,hi=at.n;
   while (lo<hi) {
     int mid=(lo+hi)/2;
-    if (tune_x(getFrequency(mid))<x) lo=mid+1; else hi=mid;
+    if (tune_x(tune_frequency(mid))<x) lo=mid+1; else hi=mid;
   }
   return lo;
 }
 static void tune_graph_marker(int left,int w,int i,int number,pixel_t color,bool reverse) {
   if (i<0 || at.y[i]==255) return;
-  int x=tune_x(getFrequency(i))-X_MARKER_OFFSET;
+  int x=tune_x(tune_frequency(i))-X_MARKER_OFFSET;
   if (x>=left+w || x+MARKER_WIDTH<=left) return;
   breeze_graph_marker(left,w,AT_GH,x,at.y[i],number,color,reverse);
 }
-static void tune_graph(int target,float limit) {
-  float top=tune_scales[tune_scale]*0.1f;
+static float tune_graph_top(float limit) {
+  float top=tune_scales[file_view?0:tune_scale]*0.1f;
   if (!top) {
     top=limit+0.5f;
     for (int i=0;i<at.n;i++) if (at.value[i]>top) top=at.value[i];
     top=(int)(top+0.999f);
   }
+  return top;
+}
+static void tune_graph(int target,float limit) {
+  float top=tune_graph_top(limit);
   int threshold=limit<=top?tune_y(limit,top):-1;
   bool full=menu_tile_changed(10,(threshold+1)*2+band_visibility.applied,"");
   uint32_t dirty=full?AT_ALL_TILES:0;
@@ -469,7 +505,7 @@ static void tune_graph(int target,float limit) {
     int y=at.value[i]?tune_y(at.value[i],top):255;
     if (!full && at.y[i]!=y) {
       int a=i?i-1:i,b=i+1<at.n?i+1:i;
-      dirty|=tune_tiles(tune_x(getFrequency(a)),tune_x(getFrequency(b)));
+      dirty|=tune_tiles(tune_x(tune_frequency(a)),tune_x(tune_frequency(b)));
     }
     at.y[i]=y;
   }
@@ -487,8 +523,8 @@ static void tune_graph(int target,float limit) {
   uint32_t visible=h4_band_visible_mask(band_table,band_count,(h4_range_t){at.start,at.stop},band_visibility.applied);
   char label[12]="";
   if (threshold>=0) {
-    if (tune_limits[tune_limit]%10) plot_printf(label,sizeof(label),"%.1f:1",limit);
-    else plot_printf(label,sizeof(label),"%u:1",tune_limits[tune_limit]/10u);
+    if (tune_limits[tune_display_limit()]%10) plot_printf(label,sizeof(label),"%.1f:1",limit);
+    else plot_printf(label,sizeof(label),"%u:1",tune_limits[tune_display_limit()]/10u);
     int label_end=12+aa_width(&aa_font_13,label);
     for (unsigned i=0;i<band_count;++i)
       if ((visible&(UINT32_C(1)<<i)) && tune_x(band_table[i].start)<label_end &&
@@ -499,7 +535,7 @@ static void tune_graph(int target,float limit) {
   // Separate nearby markers vertically when there is room on the other side.
   if (at.best>=0 && at.y[target]!=255 && at.y[at.best]!=255 &&
       target_reverse==best_reverse &&
-      abs(tune_x(getFrequency(target))-tune_x(getFrequency(at.best)))<MARKER_WIDTH &&
+      abs(tune_x(tune_frequency(target))-tune_x(tune_frequency(at.best)))<MARKER_WIDTH &&
       abs((int)at.y[target]-(int)at.y[at.best])<MARKER_HEIGHT) {
     int y=at.y[at.best];
     if (best_reverse?y>=Y_MARKER_OFFSET:y+MARKER_HEIGHT<AT_GH)
@@ -538,10 +574,10 @@ static void tune_graph(int target,float limit) {
     int i=tune_first_x(left);
     if (i>0) --i;
     for (;i<at.n;++i) {
-      int x=tune_x(getFrequency(i));
+      int x=tune_x(tune_frequency(i));
       if (at.y[i]!=255) {
         if (i && at.y[i-1]!=255 && x>=left)
-          tune_segment(tune_x(getFrequency(i-1)),at.y[i-1],x,at.y[i],left,w);
+          tune_segment(tune_x(tune_frequency(i-1)),at.y[i-1],x,at.y[i],left,w);
         else if (!i || at.y[i-1]==255) {
           tune_pixel(x,at.y[i],left,w,AT_YELLOW);
           tune_pixel(x,at.y[i]+1,left,w,AT_YELLOW);
@@ -555,25 +591,25 @@ static void tune_graph(int target,float limit) {
   }
 }
 static void tune_update(void) {
-  int m=markers[0].index;
+  int m=tune_marker_index();
   if (m<0 || m>=at.n) return;
   at.dirty=false;
   char buf[52],label[24];
-  float limit=tune_limits[tune_limit]*0.1f;
+  float limit=tune_limits[tune_display_limit()]*0.1f;
   float v=at.value[m];
   if (!v) strcpy(buf,"---");
   else      plot_printf(buf,sizeof(buf),v<9.995f?"%.2f":"%.1f",v);
   // Match the displayed hundredths at color boundaries.
   unsigned hundredths=(unsigned)(v*100.0f+0.5f);
-  unsigned threshold=10u*tune_limits[tune_limit];
+  unsigned threshold=10u*tune_limits[tune_display_limit()];
   pixel_t color=!v?GRID_SECONDARY:hundredths>threshold?breeze_theme.swr_bad:
                 hundredths>(100u+threshold)/2?breeze_theme.swr_mid:breeze_theme.swr_good;
   at_digits(buf,color);
   if (at.best<0) strcpy(buf,"---");
-  else plot_printf(buf,sizeof(buf),"%.2f @ %qHz",at.value[at.best],getFrequency(at.best));
+  else plot_printf(buf,sizeof(buf),"%.2f at %qHz",at.value[at.best],tune_frequency(at.best));
   tune_row(0,"Best SWR",buf);
-  if (tune_limits[tune_limit]%10) plot_printf(label,sizeof(label),"%.1f:1 bandwidth",limit);
-  else plot_printf(label,sizeof(label),"%u:1 bandwidth",tune_limits[tune_limit]/10u);
+  if (tune_limits[tune_display_limit()]%10) plot_printf(label,sizeof(label),"%.1f:1 bandwidth",limit);
+  else plot_printf(label,sizeof(label),"%u:1 bandwidth",tune_limits[tune_display_limit()]/10u);
   tune_bandwidth(buf,sizeof(buf),limit);
   tune_row(1,label,buf);
   float a=0,b=0;
@@ -586,7 +622,7 @@ static void tune_update(void) {
   if (b) plot_printf(edge_b,sizeof(edge_b),"%.2f",b);
   plot_printf(buf,sizeof(buf),"%s / %s",edge_a,edge_b);
   tune_row(2,"Band edges",buf);
-  uint32_t f=getFrequency(m);
+  uint32_t f=tune_frequency(m);
   plot_printf(buf,sizeof(buf),"%qHz",f);
   tune_row(3,"Target frequency",buf);
   tune_advice(f);
@@ -834,6 +870,16 @@ bool ui_tune_frame(bool completed) {
   if (ui_mode==UI_LC) return lc_frame();
 #endif
 #ifdef BREEZE_RESPONSE_UI
+  if(graph_save) {
+    if(ui_mode!=UI_TUNE && ui_mode!=UI_RESPONSE)graph_save=0;
+    else if(graph_save!=SAVE_WAIT)return true;
+    else if(!completed){sweep_mode|=SWEEP_ONCE;return true;}
+    else {
+      // A touch may interrupt a sweep. Only export a complete pair of traces.
+      graph_save=0;
+      h4_save_numbered(true);
+    }
+  }
   if (ui_mode==UI_RESPONSE) return response_frame(completed);
 #endif
 #ifdef BREEZE_CABLE_UI
@@ -844,8 +890,8 @@ bool ui_tune_frame(bool completed) {
 #endif
   if (ui_mode==UI_MULTI) return multi_frame(completed);
   if (ui_mode!=UI_TUNE) return false;
-  bool range_changed=at.start!=getFrequency(0) || at.stop!=getFrequency(sweep_points-1) ||
-                     at.n!=sweep_points;
+  bool range_changed=!file_view && (at.start!=getFrequency(0) || at.stop!=getFrequency(sweep_points-1) ||
+                     at.n!=sweep_points);
   if (at.fresh || range_changed) {
     if (range_changed && !at.zoom_change) {
       at.zoom=1;
@@ -854,8 +900,10 @@ bool ui_tune_frame(bool completed) {
       tune_move(tune_nearest(at.base_start+(at.base_stop-at.base_start)/2));
     }
     at.zoom_change=false;
-    at.start=getFrequency(0); at.stop=getFrequency(sweep_points-1);
-    at.n=sweep_points; at.band=tune_band();
+    if(!file_view){
+      at.start=getFrequency(0);at.stop=getFrequency(sweep_points-1);
+      at.n=sweep_points;at.band=tune_band();
+    }
     at.fresh=at.ready=false;
     menu_invalidate_display();
     tune_background();
@@ -865,15 +913,14 @@ bool ui_tune_frame(bool completed) {
     at_text(7,280,s,&aa_font_13,GRID_SECONDARY,AT_BG);
     plot_printf(s,sizeof(s),"%qHz",at.stop);
     at_text(473-aa_width(&aa_font_13,s),280,s,&aa_font_13,GRID_SECONDARY,AT_BG);
-    sweep_mode|=SWEEP_ONCE;
-    return true;
+    if(!file_view){sweep_mode|=SWEEP_ONCE;return true;}
   }
   tune_status();
-  if (completed) {
+  if (file_view?!at.ready:completed) {
     at.best=-1;
     for (int i=0;i<at.n;++i) {
       union {float f;uint32_t u;} v;
-      v.f=trace_info_list[TRC_SWR].get_value_cb(i,measured[0][i]);
+      v.f=file_view?at.value[i]:trace_info_list[TRC_SWR].get_value_cb(i,measured[0][i]);
       // Integer test is intentional: the firmware builds with -ffast-math.
       at.value[i]=(v.u>=0x3f800000u && v.u<0x7f800000u)?v.f:0;
       if (at.value[i] && (at.best<0 || v.f<at.value[at.best])) at.best=i;

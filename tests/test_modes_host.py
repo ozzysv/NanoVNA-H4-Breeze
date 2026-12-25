@@ -115,6 +115,7 @@ static void ui_mode_normal(void){}
 static void breeze_show_launcher(void){menu_now=menu_top;menu_current_level=0;}
 static void menu_invalidate_display(void){}
 static void plot_cache_set_native(bool native){(void)native;}
+static uint8_t file_view;
 static void mode_disk_save(bool force);
 static void mode_disk_write(bool force);
 static void set_power(uint8_t p){current_props._power=p;}

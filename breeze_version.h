@@ -5,7 +5,7 @@
 // Keep the upstream NanoVNA-H VERSION independent of this label.
 #define BREEZE_BASE_VERSION "1.2.50"
 #define BREEZE_VERSION "0.9.0"
-#define BREEZE_PATCH   "0066"
+#define BREEZE_PATCH   "0079"
 
 #ifdef BREEZE_PATCH
 #define BREEZE_VERSION_LABEL BREEZE_VERSION "-" BREEZE_PATCH

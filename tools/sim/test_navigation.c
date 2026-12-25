@@ -9,6 +9,7 @@
 #define H4_GRID_MENU 1
 #define __SD_FILE_BROWSER__ 1
 #define S_LARROW "<"
+#define SWEEP_ENABLE 1
 #define SWEEP_ONCE 2
 #define AREA_WIDTH_NORMAL 480
 #define AREA_HEIGHT_NORMAL 320
@@ -50,7 +51,7 @@ static const menuitem_t menu_back[]={{MT_CALLBACK,0,"BACK",menu_back_cb},{MT_NEX
 STUB_ACB(menu_power_sel_acb) STUB_ACB(menu_cal_range_acb) STUB_ACB(menu_cal_apply_acb)
 STUB_ACB(menu_cal_enh_acb) STUB_ACB(menu_pause_acb)
 static bool profi_active,settings_session,band_applied,grid_menu_visible;
-static uint8_t ui_mode, menu_current_level, sweep_mode;
+static uint8_t ui_mode, menu_current_level, sweep_mode, file_view;
 static int8_t selection;
 static uint16_t menu_button_height;
 static h4_mode_id mode_active=H4_MODE_NONE,mode_last_breeze=H4_MODE_NONE;
@@ -84,7 +85,8 @@ static const menuitem_t menu_cable_calibration[]={{0,0,NULL,NULL}};
 static void cable_cal_menu_abandon(void){}
 static bool cable_cal_menu_disabled(const menuitem_t *m){(void)m;return false;}
 #define FMT_BMP_FILE 1
-static void menu_sdcard_browse_cb(uint16_t data){assert(data==FMT_BMP_FILE);}
+#define FMT_S2P_FILE 2
+static void menu_sdcard_browse_cb(uint16_t data){assert(data==FMT_BMP_FILE || data==FMT_S2P_FILE);}
 static void lc_enter(uint16_t data){opened_mode=data;}
 #define EVT_UP 1
 #define EVT_DOWN 2
@@ -174,7 +176,13 @@ int main(void){
     assert(grid_hit_test(r.x,r.y)==i && grid_hit_test(r.x+r.w-1,r.y+r.h-1)==i);
   }
   assert(grid_hit_test(240,290)==7 && grid_hit_test(20,290)==6 && grid_hit_test(450,290)==8);
-  assert(menu_top[7].reference==(const void*)menu_sdcard_browse_cb && menu_top[7].data==FMT_BMP_FILE);
+  assert(menu_top[7].reference==menu_files && menu_top[7].type==MT_SUBMENU);
+  menu_invoke(7);assert(menu_current_level==1 && menu_stack[1]==menu_files && selection==0);
+  assert(menu_files[0].data==FMT_BMP_FILE && menu_files[1].data==FMT_S2P_FILE);
+  menu_invoke(0);menu_invoke(1);menu_invoke(2);assert(menu_current_level==0 && selection==7);
+  menu_invoke(7);ui_mode=UI_RESPONSE;file_view=4|SWEEP_ENABLE|SWEEP_ONCE;sweep_mode=0;
+  breeze_show_launcher();assert(!file_view && sweep_mode==3 && selection==7);
+  sweep_mode=0;saves=disk_saves=0;
   menu_invoke(6);assert(settings_session && menu_current_level==1 && menu_stack[1]==menu_config);
   menu_move_back(true);assert(ui_mode==UI_MENU && !settings_session && menu_current_level==0);
   menu_invoke(6);ui_mode_normal();assert(ui_mode==UI_MENU && !settings_session && menu_current_level==0);

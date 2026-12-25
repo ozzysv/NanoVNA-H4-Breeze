@@ -54,8 +54,13 @@ bool breeze_response_antenna_detail(const float s11[2], float z0, uint32_t hz,
 
 typedef struct {
   float value[2][BR_POINTS_MAX];
-  float memory[BR_POINTS_MAX];
-  float smith_memory_im[BR_POINTS_MAX]; /* second component of stored S11 */
+  union {
+    struct {
+      float memory[BR_POINTS_MAX];
+      float smith_memory_im[BR_POINTS_MAX];
+    };
+    float file_s11[BR_POINTS_MAX][2]; // Memory Trace is disabled during playback
+  };
   breeze_response_sweep_t live, stored;
   h4_range_t base;
   uint16_t marker;
@@ -63,6 +68,7 @@ typedef struct {
   bool ready, memory_valid, memory_visible;
   breeze_response_axis_t axis[2];
   uint8_t scale_menu, scale_draft, scale_focus;
+  uint8_t file_scale[2]; /* Cleared to Default on every file load. */
   breeze_response_filter_t filter;
   breeze_antenna_result_t antenna;
   uint8_t antenna_saved_analysis;

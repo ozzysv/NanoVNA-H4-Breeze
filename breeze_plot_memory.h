@@ -20,6 +20,8 @@ typedef struct {
   bool zoom_change;
   int n,best,band;
   int graph_target,graph_best;
+  uint16_t file_marker;
+  uint8_t file_limit;
   bool fresh,ready,dirty;
 } breeze_tune_state_t;
 

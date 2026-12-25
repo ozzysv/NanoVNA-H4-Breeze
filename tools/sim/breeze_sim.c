@@ -122,6 +122,8 @@ static void host_timer_poll(virtual_timer_t *v){
   }
 }
 static int ui_mode, selection, props_mode, active_marker, sweep_mode;
+static uint8_t file_view;
+static void breeze_show_launcher(void);
 static int cal_status=SIM_FULL_CAL, cal_power;
 static float real_cable_len;
 static unsigned velocity_factor=66;
@@ -271,7 +273,8 @@ static bool save_ppm(const char *path){
   return fclose(fp)==0;
 }
 static void cable_back_cb(uint16_t data){(void)data;menu_move_back(false);}
-static unsigned host_screen_captures;
+static unsigned host_screen_captures,host_s2p_exports;
+static void h4_save_numbered(bool s2p);
 static void h4_capture_screen(void){if(save_ppm("breeze-screenshot.ppm")){++host_screen_captures;puts("Saved breeze-screenshot.ppm");}}
 // Hardware boundary for the separate cable SOLT menu; actual callback and
 // layout code are shared with the firmware. No real SD writes in simulator.
@@ -314,7 +317,51 @@ static unsigned breeze_sd_cable_search(bool measure_vf,float known,breeze_cable_
   }
   return host_sd_status;
 }
+#include "s2p_common_shared.inc"
 #include "frequency_response.inc"
+// Exercise the actual load_snp streaming entry point with a mock FatFs read.
+// The native-only callbacks are forbidden for these Breeze viewer fixtures.
+typedef struct {const char *data;size_t left;unsigned reads,fail_after;} FIL;
+typedef int FILINFO,FRESULT;
+typedef unsigned UINT;
+enum {FR_OK,FR_DISK_ERR,FMT_S2P_FILE};
+static FRESULT f_read(FIL *f,void *buf,UINT size,UINT *n){
+  if(f->fail_after && f->reads++>=f->fail_after){*n=0;return FR_DISK_ERR;}
+  *n=f->left<size?f->left:size;
+  memcpy(buf,f->data,*n);f->data+=*n;f->left-=*n;return FR_OK;
+}
+static void pause_sweep(void){assert(!"native loader called");}
+static void set_sweep_frequency(int kind,freq_t f){(void)kind;(void)f;assert(!"native loader called");}
+static void request_to_redraw(unsigned mask){(void)mask;assert(!"native loader called");}
+static struct {float _electrical_delay[2];uint16_t _sweep_points;} host_snp_props;
+static const bool profi_active=false;
+#define current_props host_snp_props
+#define H4_GRID_MENU 1
+#define REDRAW_PLOT 1
+#define FILE_LOAD_CALLBACK(name) const char *name(FIL *f,FILINFO *fno,uint8_t format)
+#include "s2p_load_shared.inc"
+#undef FILE_LOAD_CALLBACK
+#undef REDRAW_PLOT
+#undef H4_GRID_MENU
+#undef current_props
+
+static char host_last_s2p[GRAPH_S2P_HEADER_SIZE];
+static void h4_save_numbered(bool s2p){
+  assert(s2p);++host_s2p_exports;
+  unsigned n=graph_s2p_header(host_last_s2p);
+  assert(n==strlen(host_last_s2p) && n<sizeof host_last_s2p);
+}
+static void check_compact_header(const char *header){
+  assert(strstr(header,"! B1 ") && strstr(header,"# Hz S RI R 50\r\n"));
+  assert(!strstr(header,"! Axis") && !strstr(header,"! Scale") &&
+         !strstr(header,"! Calibration") && !strstr(header,"! Zoom"));
+}
+static void check_response_s2p(void){
+  char header[GRAPH_S2P_HEADER_SIZE];
+  unsigned n=graph_s2p_header(header);
+  assert(n && n==strlen(header) && n<sizeof header);
+  check_compact_header(header);
+}
 #include "cable_analysis.inc"
 /* RF/SD boundary is mocked here; real FFT/calibration tests are separate.
  * Link the real TDR planner, but do not invoke the FFT in this renderer. */
@@ -361,7 +408,10 @@ static void host_show_launcher(void){
 // Render actual LC control and display code with mock RF/SD boundary.
 #define meter (breeze_plot_memory.lc)
 static void plot_cache_set_lc(void){plot_cache_set_cable();}
-static void breeze_show_launcher(void){lc_active=false;host_show_launcher();}
+static void breeze_show_launcher(void){
+  if(file_view){sweep_mode=(sweep_mode&~(SWEEP_ENABLE|SWEEP_ONCE))|(file_view&3);file_view=0;plot_cache_set_native(false);}
+  lc_active=false;host_show_launcher();
+}
 static bool breeze_usb_storage_active(void){return false;}
 #include "breeze_lc.inc"
 static bool sim_q_read(uint32_t f,lc_sample *v){
@@ -800,6 +850,183 @@ static void memory_sample(float db,float reflection,float phase) {
   }
   ui_tune_frame(true);
 }
+static bool test_s2p_line(const char *text){
+  char line[128];assert(strlen(text)<sizeof line);strcpy(line,text);return file_view_line(line);
+}
+static void test_file_view(void){
+  const char *row1="1000000 0.1 0 0.5 0 0 0 0 0";
+  const char *row2="2000000 0.2 0 0.1 0 0 0 0 0";
+  const char *row3="3000000 0.1 0 0.5 0 0 0 0 0";
+  const char *header="# Hz S RI R 50";
+  h4_mode_id old_mode=mode_active;
+  unsigned old_sw=sweep_mode;int old_points=sweep_points;
+  uint32_t old_start=sweep_start,old_stop=sweep_stop;
+  unsigned writes=host_flash_requests;
+  mode_active=H4_MODE_CABLE_LOSS; // do not inherit this mode or alter its profile
+  for(unsigned g=0;g<BR_GRAPH_COUNT;++g){
+    file_view_begin();
+    char graph[32];snprintf(graph,sizeof graph,"! B1 0 %u 4",g);
+    assert(test_s2p_line(graph));
+    assert(test_s2p_line("! Axis1=-48.0,12.0"));
+    if(g!=BR_GRAPH_S21_ONLY)assert(test_s2p_line("! Axis2=-180,180"));
+    assert(test_s2p_line(header) && test_s2p_line(row1) && test_s2p_line(row2) && test_s2p_line(row3));
+    assert(file_view_finish());
+    sweep_mode=SWEEP_ENABLE|SWEEP_ONCE;
+    unsigned before_draw=pixels_written;file_view_open();assert(before_draw==pixels_written);
+    ui_tune_frame(false);assert(pixels_written>before_draw);
+    breeze_response_workspace_t *w=&breeze_plot_memory.response;
+    assert(file_view && !sweep_mode && w->ready && w->live.graph==g && !response_is_loss());
+    assert(w->axis[0].lo==-60 && w->axis[0].hi==0 && response_analysis()==BR_ANALYSIS_BSF);
+    assert(breeze_header_cal==BREEZE_CAL_FILE && w->marker==1);
+    assert(fabsf(w->value[0][1]+20)<0.001f);
+    response_touch(FR_X,FR_Y+20);assert(w->marker==0);
+    assert(response_policy(0)==BR_SCALE_DEFAULT && response_policy(1)==BR_SCALE_DEFAULT);
+    response_touch(1,100);assert(w->scale_menu==1);
+    response_touch(358,175);response_touch(122,270);
+    assert(!w->scale_menu && response_policy(0)==BR_SCALE_DEFAULT);
+    response_touch(1,100);response_touch(358,175);response_touch(358,270);
+    assert(!w->scale_menu && response_policy(0)==BR_SCALE_AUTO_BOTH && w->axis[0].lo>-60);
+    assert(response_policy(1)==BR_SCALE_DEFAULT && w->marker==0 && !sweep_mode);
+    if(g!=BR_GRAPH_S21_ONLY){
+      response_touch(479,100);assert(w->scale_menu==2);
+      response_scale_action(BR_SCALE_AUTO_MAX);response_scale_action(5);
+      assert(response_policy(1)==BR_SCALE_AUTO_MAX && response_policy(0)==BR_SCALE_AUTO_BOTH);
+    }
+    response_touch(1,100);assert(w->scale_draft==BR_SCALE_AUTO_BOTH);
+    response_scale_action(0);response_scale_action(5);assert(w->axis[0].lo==-60);
+    response_touch(350,300);assert(!graph_save && !sweep_mode);
+    response_zoom();assert(w->zoom==1);
+    ui_tune_frame(true);assert(w->ready && w->live.points==3 && !sweep_mode);
+    response_lever(EVT_BUTTON_SINGLE_CLICK);
+    assert(!file_view && host_launcher && sweep_mode==(SWEEP_ENABLE|SWEEP_ONCE));
+    assert(mode_active==H4_MODE_CABLE_LOSS && sweep_points==old_points && sweep_start==old_start && sweep_stop==old_stop);
+    assert(host_flash_requests==writes);
+  }
+  file_view_begin();assert(!test_s2p_line(header));
+  assert(test_s2p_line("! Mode=Frequency Response") && !test_s2p_line(header));
+  file_view_begin();assert(test_s2p_line("! B1 1 0 0") && !test_s2p_line(header));
+  assert(!test_s2p_line("! SWRLimit=1.7") && !test_s2p_line("! SWRLimit=2.0x"));
+  file_view_begin();assert(!test_s2p_line("! B1 1 1 0"));
+  assert(!test_s2p_line("! B1 0 4 0") && !test_s2p_line("! B1 0 3 5"));
+  file_view_begin();assert(test_s2p_line("! B1 0 3 0"));
+  assert(!test_s2p_line("# MHz S DB R 50"));
+  assert(test_s2p_line(header) && !test_s2p_line("1000000 0 0 abc 0 0 0 0 0"));
+  assert(!test_s2p_line("1000000 0 0 1e99 0 0 0 0 0"));
+  assert(!test_s2p_line("4295967296 0 0 1 0 0 0 0 0"));
+  assert(test_s2p_line(row1) && !file_view_finish());
+  file_view_begin();assert(test_s2p_line("! B1 0 3 0") && test_s2p_line(header) && test_s2p_line(row1) && test_s2p_line(row2));
+  assert(test_s2p_line("4000000 0 0 1 0 0 0 0 0") && !file_view_finish());
+  // Cross multiple read chunks, CRLF and LF, tab separators, final row
+  // without a newline, and prove that partial read failures do not open a file.
+  char data[640];int k=snprintf(data,sizeof data,
+      "! B1 0 3 0\n# Hz S RI R 50\r\n");
+  for(unsigned j=0;j<12;++j)k+=snprintf(data+k,sizeof data-k,"%u\t0 0 0.1 0 0 0 0 0%s",1000000+1000*j,j==11?"":"\r\n");
+  assert(k>256 && (unsigned)k<sizeof data);
+  FIL f={data,(size_t)k,0,0};assert(load_snp(&f,NULL,FMT_S2P_FILE)==NULL);
+  assert(breeze_plot_memory.response.live.points==12 && !file_view);
+  f=(FIL){data,(size_t)k,0,1};assert(load_snp(&f,NULL,FMT_S2P_FILE)!=NULL && !file_view);
+  memset(data,'x',sizeof data);f=(FIL){data,sizeof data,0,0};
+  assert(load_snp(&f,NULL,FMT_S2P_FILE)!=NULL && !file_view);
+  // Round trip the production header and the actual streaming importer.
+  ui_mode=UI_RESPONSE;mode_active=H4_MODE_RESPONSE;
+  for(unsigned g=0;g<BR_GRAPH_COUNT;++g){
+    while(response_graph()!=g)response_graph_acb(0,NULL);
+    breeze_response_workspace_t *w=&breeze_plot_memory.response;
+    w->live.graph=g;w->ready=true;
+    w->axis[0]=(breeze_response_axis_t){-55,5,0,true};
+    w->axis[1]=(breeze_response_axis_t){-15,15,0,true};
+    unsigned a=response_analysis(),len=graph_s2p_header(data);
+    assert(len);check_compact_header(data);len+=snprintf(data+len,sizeof data-len,"%s\r\n%s\r\n",row1,row2);
+    f=(FIL){data,len,0,0};assert(!load_snp(&f,NULL,FMT_S2P_FILE));
+    assert(w->live.graph==g && w->axis[0].lo==-60 && w->axis[0].hi==0 && w->antenna_saved_analysis==a);
+    assert(w->zoom==1 && w->live.range.start==1000000 && w->live.range.stop==2000000);
+    static const int bounds[][2]={{1,5},{-60,0},{-180,180}};
+    if(g!=BR_GRAPH_S21_ONLY)assert(w->axis[1].lo==bounds[g][0] && w->axis[1].hi==bounds[g][1]);
+    else assert(!w->axis[1].valid);
+  }
+  // Load B1 antenna and transmission records via the firmware FatFs path.
+  for(unsigned j=0;j<6;++j){
+    const char *tag[]={"2 0 3","2 1 3","2 2 3","2 3 0","3 1 0","3 1 0"};
+    int len=snprintf(data,sizeof data,"! B1 %s\r\n%s# Hz S RI R 50\r\n"
+      "1000000 0.1 -0.2 0.5 0 0 0 0 0\r\n"
+      "2000000 0 0 0.5 0 0 0 0 0\r\n"
+      "3000000 0.1 0.2 0.5 0 0 0 0 0\r\n",tag[j],
+      j==4?"! CableLength_m=12.500\r\n! VelocityFactor=0.660\r\n":"");
+    f=(FIL){data,len,0,0};assert(!load_snp(&f,NULL,FMT_S2P_FILE));
+    breeze_response_workspace_t *w=&breeze_plot_memory.response;
+    file_view_open();ui_tune_frame(true);
+    assert(!sweep_mode && w->ready && breeze_header_cal==BREEZE_CAL_FILE);
+    assert(response_analysis()==BR_ANALYSIS_OFF && response_is_antenna()==(j<4));
+    if(j<3){
+      assert(w->live.graph==BR_GRAPH_RX+j && w->antenna.res.hz==2000000 && w->antenna.min.hz==2000000);
+      assert(fabsf(w->value[0][1]-(j==1?1:50))<0.001f);
+      response_touch(410,240);assert(!w->detail_menu && !sweep_mode);
+      response_touch(479,100);assert(w->scale_menu==2);
+      response_scale_action(BR_SCALE_AUTO_MIN);response_scale_action(5);
+      assert(response_policy(1)==BR_SCALE_AUTO_MIN && response_policy(0)==BR_SCALE_DEFAULT);
+      assert(!sweep_mode && w->antenna.min.hz==2000000);
+    }else if(j==3){
+      assert(response_is_s11_group() && w->value[1][0]<0 && w->value[1][2]>0);
+      response_touch(470,100);assert(!w->detail_menu);
+      response_touch(100,300);assert(w->s11_controls);
+      host_ticks+=S11_TIMEOUT+1;ui_tune_frame(false);assert(!w->s11_controls);
+      response_touch(100,300);assert(w->s11_controls);
+    }else{
+      response_touch(1,100);assert(!w->scale_menu);
+      assert(response_is_loss() && w->loss_length==(j==4?12.5f:0));
+      assert(fabsf(w->value[0][1]-6.0206f)<0.001f && w->axis[0].valid);
+      if(j==4)assert(fabsf(w->value[0][1]*100/w->loss_length-48.1648f)<0.002f);
+    }
+    response_touch(60,300);assert(!file_view && host_launcher && !s11_timer.fn);
+    assert(host_flash_requests==writes && mode_active==H4_MODE_RESPONSE);
+  }
+  file_view_begin();assert(!test_s2p_line("! B1 2 3 1") && !test_s2p_line("! B1 3 0 0"));
+  assert(test_s2p_line("! B1 3 1 0") && !test_s2p_line("! CableLength_m=-1"));
+  // Load all four thresholds independently of the live marker and sweep.
+  int saved_marker=markers[0].index;
+  unsigned saved_limit=tune_limit,saved_scale=tune_scale;
+  tune_scale=1;
+  for(unsigned k=0;k<sizeof tune_limits;++k){
+    tune_limit=k;ui_mode=UI_TUNE;plot_cache_set_native(false);at.ready=true;
+    unsigned len=graph_s2p_header(data);
+    assert(len && strstr(data,"! B1 1 0 0"));
+    len+=snprintf(data+len,sizeof data-len,
+      "1000000 0.6 0 0 0 0 0 0 0\r\n2000000 0 0 0 0 0 0 0 0\r\n3000000 0.6 0 0 0 0 0 0 0\r\n");
+    tune_limit=(k+1)%sizeof tune_limits;
+    f=(FIL){data,len,0,0};assert(!load_snp(&f,NULL,FMT_S2P_FILE));
+    file_view_open();ui_tune_frame(true);
+    assert(ui_mode==UI_TUNE && file_view && !sweep_mode && at.ready && at.best==1);
+    assert(at.n==3 && at.file_marker==1 && at.zoom==1 && at.value[1]==1 && at.band==-1);
+    assert(tune_display_limit()==k && tune_graph_top(2)>2 && breeze_header_cal==BREEZE_CAL_FILE);
+    assert(tune_frequency(0)==1000000 && tune_frequency(2)==3000000);
+    char bw[32];tune_bandwidth(bw,sizeof bw,2);assert(strcmp(bw,"---") && bw[0]!='>');
+    tune_touch(8,201);ui_tune_frame(false);assert(!at.file_marker);
+    tune_lever(EVT_UP);assert(at.file_marker==1);
+    tune_touch(471,201);ui_tune_frame(true);assert(at.file_marker==2 && at.best==1);
+    tune_zoom();assert(at.zoom==1 && !sweep_mode);
+    if(k==0){unsigned shots=host_screen_captures;tune_touch(350,300);assert(host_screen_captures==shots+1);}
+    if(k&1)tune_touch(60,300);else tune_lever(EVT_BUTTON_SINGLE_CLICK);
+    assert(!file_view && host_launcher && markers[0].index==saved_marker);
+    assert(tune_limit==(k+1)%sizeof tune_limits && tune_scale==1 && sweep_points==old_points);
+    assert(sweep_start==old_start && sweep_stop==old_stop && host_flash_requests==writes);
+  }
+  file_view_begin();
+  assert(test_s2p_line("! B1 1 0 0") && test_s2p_line("! SWRLimit=2.0") && test_s2p_line(header));
+  for(unsigned i=0;i<401;++i){
+    snprintf(data,sizeof data,"%u 0.%u 0 0 0 0 0 0 0",1000000+1000*i,i==200?0:5);
+    assert(test_s2p_line(data));
+  }
+  assert(file_view_finish());file_view_open();ui_tune_frame(false);
+  assert(at.best==200 && at.n==401 && at.file_marker==200 && tune_frequency(400)==1400000);
+  assert(at.value[400]>2.99f && at.value[400]<3.01f);
+  char width[32],expected_bw[32];tune_bandwidth(width,sizeof width,2.0f);
+  plot_printf(expected_bw,sizeof expected_bw,"%qHz",1000u);assert(!strcmp(width,expected_bw));
+  tune_lever(EVT_BUTTON_SINGLE_CLICK);
+  tune_limit=saved_limit;tune_scale=saved_scale;
+  ui_mode=UI_MENU;
+  plot_cache_set_native(false);mode_active=old_mode;sweep_mode=old_sw;
+  puts("S2P viewer: SWR limits, marker, BMP, Response, antenna RES/MIN, Smith and Cable Loss S21, default axes, mandatory B1 metadata, FILE status, invalid inputs, profile and sweep isolation: PASS");
+}
 static void test_response_memory(void) {
   host_open_mode(H4_MODE_RESPONSE);
   h4_mode_range *r=h4_mode_range_for(H4_MODE_RESPONSE);
@@ -1037,6 +1264,7 @@ static void test_antenna_setup(void){
     click(350,280);assert(ui_mode==UI_RESPONSE && plot_cache_antenna_owned());
     breeze_response_workspace_t *w=&breeze_plot_memory.response;
     assert(w->ready && w->live.graph==BR_GRAPH_RX+g && w->marker==sweep_points/2);
+    check_response_s2p();
     // Gamma=0.2+j0.1 -> Z=73.076923+j15.384615 Ohm; S21 is deliberately unrelated.
     for(int i=0;i<sweep_points;++i){measured[0][i][0]=0.2f;measured[0][i][1]=0.1f;measured[1][i][0]=0.001f;measured[1][i][1]=0;}
     response_frame(true);
@@ -1103,6 +1331,7 @@ static void test_antenna_setup(void){
   click(350,280);assert(ui_mode==UI_RESPONSE && plot_cache_antenna_owned() && host_flash_requests==writes+1);
   breeze_response_workspace_t *w=&breeze_plot_memory.response;
   assert(w->ready && w->live.graph==BR_GRAPH_SMITH);
+  check_response_s2p();
   for(int i=0;i<sweep_points;++i){measured[0][i][0]=.5f;measured[0][i][1]=.2f;}
   measured[0][0][0]=.2f;measured[0][0][1]=-.1f;
   measured[0][1][0]=.1f;measured[0][1][1]=0;
@@ -1237,9 +1466,17 @@ static void test_antenna_setup(void){
   response_touch(240,298);assert(w->s11_controls && !w->memory_menu);
   assert(host_screen_captures==captures && memcmp(reference,frame,sizeof(frame)));
   response_touch(240,298);
+  assert(graph_save==SAVE_BMP && host_screen_captures==captures);
+  response_touch(240,298);
   assert(host_screen_captures==captures+1 && !w->s11_controls && !s11_timer.fn);
   assert(w->live.graph==BR_GRAPH_SMITH && !w->smith_restore_bottom);
   assert(!memcmp(reference,frame,sizeof(frame)));
+  unsigned exports=host_s2p_exports;
+  response_touch(240,298);response_touch(240,298);
+  response_lever(EVT_DOWN);response_lever(EVT_BUTTON_SINGLE_CLICK);
+  assert(graph_save==SAVE_WAIT && !w->s11_controls);
+  ui_tune_frame(false);assert(host_s2p_exports==exports);
+  ui_tune_frame(true);assert(host_s2p_exports==exports+1 && !graph_save);
   // Read the actual screenshot file and verify every RGB pixel, rather
   // than only comparing the final framebuffer after Save has returned.
   FILE *shot=fopen("breeze-screenshot.ppm","rb");assert(shot);
@@ -1380,6 +1617,9 @@ static void test_loss_screen(void) {
   cal_sweep_points=201;breeze_header_status(false);assert(breeze_header_cal==BREEZE_CAL_INT);cal_sweep_points=sweep_points;
   cal_power++;breeze_header_status(false);assert(breeze_header_cal==BREEZE_CAL_PWR);cal_power--;
   cal_status=0;breeze_header_status(false);assert(breeze_header_cal==BREEZE_CAL_OFF);cal_status=SIM_FULL_CAL;
+  unsigned shots=host_screen_captures,exports=host_s2p_exports;
+  response_touch(300,298);
+  assert(!graph_save && host_screen_captures==shots+1);
   response_back();host_sd_status=BR_SD_ABSENT;p->swr_limit=1;
   for(int i=0;i<sweep_points;++i){
     double phase=-6.283185307179586*12.48*getFrequency(i)/(299792458.0*.66);
@@ -1391,13 +1631,27 @@ static void test_loss_screen(void) {
   assert(breeze_header_cal==BREEZE_CAL_CA_BAD);
   assert(fabsf(w->value[0][0]-.5f)<.01f && fabsf(w->value[0][400]-4.5f)<.01f);
   assert(save_ppm("build/cable-loss-s21.ppm"));
+  char header[GRAPH_S2P_HEADER_SIZE];
+  unsigned header_len=graph_s2p_header(header);assert(header_len==strlen(header));
+  assert(strstr(header,"! B1 3 1 0\r\n! CableLength_m=12.480\r\n! VelocityFactor=0.660\r\n"));
+  response_touch(300,298);assert(graph_save==SAVE_BMP);
+  response_touch(390,298);ui_tune_frame(false);assert(host_s2p_exports==exports);
+  ui_tune_frame(true);assert(!graph_save && host_s2p_exports==exports+1);
+  response_touch(300,298);response_touch(240,298);
+  assert(!graph_save && host_screen_captures==shots+2);
+  check_response_s2p();
   response_touch(420,298);assert(w->memory_menu);response_memory_action(0);assert(w->memory_valid);response_memory_action(3);
   response_zoom();assert(w->zoom==2);response_frame(true);assert(w->loss_length_attempted);
   response_back();assert(sweep_start==100000&&sweep_stop==100000000);
   p->swr_scale=H4_LENGTH_NONE;response_open();response_frame(true);response_frame(true);assert(w->ready && w->loss_length==0);
+  velocity_factor=100;graph_s2p_header(header);
+  assert(strstr(header,"! VelocityFactor=1.000\r\n"));
+  velocity_factor=66;p->expansion=7;graph_s2p_header(header);p->expansion=0;
+  assert(!strstr(header,"CableLength_m") && strstr(header,"! VelocityFactor=0.667\r\n"));
   cal_status&=~CALSTAT_ET;response_frame(true);assert(!w->ready && !w->loss_length);
   response_back();
-  p->swr_scale=H4_LENGTH_MANUAL;cal_status=SIM_FULL_CAL;response_open();response_frame(true);response_frame(true);assert(w->ready && fabsf(w->loss_length-12.48f)<.01f);response_back();
+  p->swr_scale=H4_LENGTH_MANUAL;cal_status=SIM_FULL_CAL;response_open();response_frame(true);response_frame(true);assert(w->ready && fabsf(w->loss_length-12.48f)<.01f);
+  graph_s2p_header(header);assert(strstr(header,"! CableLength_m=12.480\r\n"));response_back();
   char text[28];response_loss_length_text(text,"Est. length: ",.1012f);
   assert(!strcmp(text,"Est. length: 101.2 mm"));
   response_loss_length_text(text,"Length: ",12.48f);assert(!strcmp(text,"Length: 12.480 m"));
@@ -1846,6 +2100,26 @@ static int selftest(void){
   assert(sweep_start==expected.start && sweep_stop==expected.stop);
   tune_menu(true);assert(!band_visibility.draft);
   click(350,155);click(400,280);assert(ui_mode==UI_TUNE && band_visibility.applied);
+  unsigned before=host_s2p_exports;
+  // Verify both scale policies, using the same displayed SWR data.
+  unsigned saved_scale=tune_scale,saved_limit=tune_limit;
+  tune_limit=3;
+  char tune_header[GRAPH_S2P_HEADER_SIZE];
+  for(unsigned scale=0;scale<sizeof tune_scales;++scale){
+    tune_scale=scale;
+    unsigned n=graph_s2p_header(tune_header);
+    assert(n && n==strlen(tune_header));
+    check_compact_header(tune_header);
+    assert(strstr(tune_header,"! SWRLimit=1.5\r\n"));
+  }
+  tune_scale=saved_scale;tune_limit=saved_limit;
+  tune_touch(415,302);assert(graph_save==SAVE_BMP);
+  tune_lever(EVT_UP);tune_lever(EVT_BUTTON_SINGLE_CLICK);
+  assert(!graph_save && ui_mode==UI_TUNE && host_s2p_exports==before);
+  tune_touch(415,302);tune_touch(390,302);
+  ui_tune_frame(false);assert(graph_save==SAVE_WAIT && host_s2p_exports==before);
+  tick();assert(!graph_save && host_s2p_exports==before+1);
+  check_compact_header(host_last_s2p);
   puts("Show bands: themed toggle / Cancel / Apply / reopen: PASS");
   tune_menu(false);assert(ui_mode==UI_MENU && sweep_start==expected.start && sweep_stop==expected.stop);
   select_band(band_count>6?6:0);tick();ok=compare_full()&&ok;
@@ -1862,9 +2136,24 @@ static int selftest(void){
     assert(!w->ready);ui_tune_frame(true);assert(!w->ready); // reject previous sweep
     simulate_measurements();ui_tune_frame(true);
     assert(w->ready && w->marker==sweep_points/2 && w->live.graph==g);
+    check_response_s2p();
+    if(g==BR_GRAPH_S21_PHASE){
+      h4_mode_range *r=h4_mode_range_for(H4_MODE_RESPONSE);
+      unsigned left=r->swr_scale,right=r->swr_limit;
+      for(unsigned a=0;a<BR_SCALE_COUNT;++a)for(unsigned b=0;b<BR_SCALE_COUNT;++b){
+        r->swr_scale=a;r->swr_limit=b;
+        check_response_s2p();
+      }
+      r->swr_scale=left;r->swr_limit=right;
+    }
     if(g==BR_GRAPH_S21_ONLY){
       assert(!trace[1].enabled && response_curves()==1 && !w->axis[1].valid);
       assert(save_ppm("build/s21-only.ppm"));
+      response_touch(300,298);assert(graph_save==SAVE_BMP);
+      response_touch(70,298);assert(!graph_save && ui_mode==UI_RESPONSE);
+      response_touch(300,298);response_touch(400,298);
+      assert(graph_save==SAVE_WAIT);
+      ui_tune_frame(true);assert(!graph_save && host_s2p_exports==before+2);
     }
     // The full 20m band projects into the current span. Find a background
     // pixel in that stripe, away from grid/markers/labels.
@@ -1945,6 +2234,7 @@ static int selftest(void){
     assert(frame[y][x]!=breeze_theme.marker_auto);
   response_back();sweep_points=previous_points;breeze_theme.marker_auto=old_auto;
   puts("Frequency Response filter UI: live S21 / interpolated markers / overlay / OFF / independent M1: PASS");
+  test_file_view();
   test_response_memory();
   puts("Frequency Response: 3 graphs / center M1 / touch / zoom / owner / scale menu / shared policies / Apply and Back: PASS");
   test_antenna_setup();
@@ -1982,7 +2272,7 @@ static int interactive(void){
       switch(key){
       case SDLK_LEFT:case SDLK_DOWN:if(ui_mode==UI_TUNE)tune_lever(EVT_DOWN);else if(ui_mode==UI_MULTI)multi_lever(EVT_UP);else if(ui_mode==UI_RESPONSE)response_lever(EVT_DOWN);else if(ui_mode==UI_TDR)tdr_lever(EVT_DOWN);break;
       case SDLK_RIGHT:case SDLK_UP:if(ui_mode==UI_TUNE)tune_lever(EVT_UP);else if(ui_mode==UI_MULTI)multi_lever(EVT_DOWN);else if(ui_mode==UI_RESPONSE)response_lever(EVT_UP);else if(ui_mode==UI_TDR)tdr_lever(EVT_UP);break;
-      case SDLK_RETURN:case SDLK_KP_ENTER:if(ui_mode==UI_MULTI)multi_lever(EVT_BUTTON_SINGLE_CLICK);else if(ui_mode==UI_RESPONSE)response_lever(EVT_BUTTON_SINGLE_CLICK);else if(ui_mode==UI_TDR)tdr_lever(EVT_BUTTON_SINGLE_CLICK);break;
+      case SDLK_RETURN:case SDLK_KP_ENTER:if(ui_mode==UI_TUNE && graph_save)tune_lever(EVT_BUTTON_SINGLE_CLICK);else if(ui_mode==UI_MULTI)multi_lever(EVT_BUTTON_SINGLE_CLICK);else if(ui_mode==UI_RESPONSE)response_lever(EVT_BUTTON_SINGLE_CLICK);else if(ui_mode==UI_TDR)tdr_lever(EVT_BUTTON_SINGLE_CLICK);break;
       case SDLK_z:if(ui_mode==UI_TUNE)tune_zoom();else if(ui_mode==UI_RESPONSE)response_analysis_or_zoom();else if(ui_mode==UI_TDR && !breeze_plot_memory.tdr.memory_menu)tdr_action(1);break;
       case SDLK_b:if(ui_mode==UI_TUNE)tune_menu(true);break;
       case SDLK_ESCAPE:if(host_trace){host_trace=false;at.fresh=true;break;}if(ui_mode==UI_TUNE)tune_menu(false);else if(ui_mode==UI_MULTI)multi_back();else if(ui_mode==UI_RESPONSE){if(breeze_plot_memory.response.detail_menu)response_detail_back();else if(breeze_plot_memory.response.memory_menu)response_memory_action(3);else if(breeze_plot_memory.response.scale_menu)response_scale_action(4);else response_back();}else if(host_cal){host_cal=false;menu_draw(-1);}else if(menu_current_level){menu_move_back(false);menu_draw(-1);}else if(host_launcher){host_open_mode(H4_MODE_SWR);menu_draw(-1);}else {host_show_launcher();menu_draw(-1);}break;

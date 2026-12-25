@@ -323,6 +323,7 @@ static __attribute__((noinline)) bool lc_frame(void) {
   if(meter.plot){
     if(meter.q_pending){
       meter.q_pending=false;lc_refresh();
+      if(meter.q_pending)return true; // Keep Scanning visible until input is handled.
       cable_sd_header=meter.cal;
       grid_fill(0,31,480,250,AT_BG);
       if(meter.ready){

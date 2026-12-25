@@ -62,7 +62,7 @@ static FRESULT f_read(void *f,void *dst,unsigned n,unsigned *got){(void)f;assert
   memcpy(dst,files[active].data+pos,n);pos+=n;*got=n;return FR_OK;}
 static FRESULT f_write(void *f,const void *src,unsigned n,unsigned *got){(void)f;assert(active>=0&&(flags&FA_WRITE)&&pos+n<=27000);if(fault())return FR_DISK_ERR;if(short_write&&n)--n;memcpy(files[active].data+pos,src,n);pos+=n;if(pos>files[active].len)files[active].len=pos;*got=n;return FR_OK;}
 static unsigned si5351_get_harmonic_lvl(uint32_t f){(void)f;return 0;}
-static unsigned device,lc_samples;
+static unsigned device,lc_samples,interrupt_sample;
 static bool breeze_zero_test;
 static bool breeze_measure_sd_s11(freq_t hz,float terms[CAL_TYPE_COUNT][2],float out[2],bool first){
   (void)first;assert(hz>=50000 && hz<=900000000);assert(lc_active && terms[ETERM_ER][0]!=0);
@@ -73,6 +73,7 @@ static bool breeze_measure_sd_s11(freq_t hz,float terms[CAL_TYPE_COUNT][2],float
     assert(b<4 && hz==edge[b]+(j%401)*((edge[b+1]-edge[b])/400));
   }
   lc_samples++;
+  if(lc_samples==interrupt_sample)operation_requested=1;
   if(device==5){out[0]=out[1]=0;return true;}
   if(device==6){out[0]=(lc_samples&1)?1:-1;out[1]=0;return true;}
   double complex z=.015+I*6.28318530718*hz*(device==7?15e-9:1e-9);
@@ -279,13 +280,27 @@ int main(void){
   device=1;lc_refresh();check_idle();assert(!meter.ready && !strcmp(meter.notice,"No capacitor"));
   device=10;meter.q_full=true;lc_refresh();check_idle();
   assert(meter.ready && meter.q[200] && meter.peak==200);
+  // Inject an input interrupt during RF acquisition, outside the SD reader.
+  for(int z=1;z>=0;--z){
+    meter.z_plot=z;device=z?10:3;
+    lc_samples=0;interrupt_sample=1;meter.ready=false;
+    lc_refresh();check_idle();
+    assert(!meter.ready && meter.q_pending && !lc_reader_sd.cancelled);
+    operation_requested=interrupt_sample=0;meter.q_pending=false;
+    lc_refresh();check_idle();assert(meter.ready && !meter.q_pending);
+  }
+  fail_read=true;lc_refresh();fail_read=false;check_idle();
+  assert(!meter.ready && !meter.q_pending);
   meter.z_plot=false;
   device=3;meter.q_full=true;lc_refresh();check_idle();
   assert(meter.ready && fabs(meter.filtered-47)<.01 && meter.q[meter.peak]);
   meter.q_full=false;meter.q_rescan=false;
   puts("Q Redraw: replacement, OPEN, capacitor and Full recovery: PASS");
   meter.nominal=47;interrupt_band=11;lc_refresh();check_idle();assert(!meter.ready);
-  operation_requested=0;interrupt_band=-1;meter.plot=false;
+  assert(meter.q_pending);
+  operation_requested=0;interrupt_band=-1;meter.q_pending=false;
+  lc_refresh();check_idle();assert(meter.ready && !meter.q_pending);
+  meter.plot=false;
   puts("Plot Q: 201 compensated S11 samples across LOW/HIGH, invalid sign and cancellation: PASS");
   device=3;meter.focus=2;
   for(int j=0;j<60;j++){
