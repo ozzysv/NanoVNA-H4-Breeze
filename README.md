@@ -209,6 +209,10 @@ The component values are suggested working ranges. Breeze may display a value ou
 - Use short, rigid contacts and repeat OPEN/SHORT compensation after changing the fixture. Even small fixture parasitics can affect readings near the lower limits.
 - High component losses can cause unstable readings or make resonance difficult to detect.
 
+
+## ⚠️ Warning  Use at your own risk
+Experimental firmware is provided as-is, without warranty, to the extent permitted by applicable law. Installing or using it may result in device malfunction, loss of settings or calibration, inaccurate readings or an unusable device. Verify the exact hardware, keep original firmware and recovery instructions, and independently validate measurements before relying on them. Refer to sections 15–17 of the GNU GPLv3 license for the warranty and liability terms.
+
 ## Installation
 
 **Check the model first.** This build targets the NanoVNA-H4 with an STM32F303. Do not flash it to a NanoVNA-H or another variant.
