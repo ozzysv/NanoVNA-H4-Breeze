@@ -210,7 +210,7 @@ The component values are suggested working ranges. Breeze may display a value ou
 - High component losses can cause unstable readings or make resonance difficult to detect.
 
 
-## ⚠️ Warning  Use at your own risk
+## ⚠️ Use at your own risk
 Experimental firmware is provided as-is, without warranty, to the extent permitted by applicable law. Installing or using it may result in device malfunction, loss of settings or calibration, inaccurate readings or an unusable device. Verify the exact hardware, keep original firmware and recovery instructions, and independently validate measurements before relying on them. Refer to sections 15–17 of the GNU GPLv3 license for the warranty and liability terms.
 
 ## Installation
