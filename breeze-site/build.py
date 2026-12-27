@@ -9,8 +9,8 @@ dist=Path('dist')
 guide=Path('guide')
 edition_number=(guide/'version.txt').read_text().strip()
 assert re.fullmatch(r'\d+(\.\d+)+',edition_number)
-editions={'uk':(guide/'version-uk.txt').read_text().strip(),'en':'1.2','de':edition_number}
-firmwares={'uk':'0.9.6-0107','en':'0.9.6-0107','de':'0.9.0-0066'}
+editions={'uk':(guide/'version-uk.txt').read_text().strip(),'en':'1.2','de':'1.2'}
+firmwares={'uk':'0.9.6-0107','en':'0.9.6-0107','de':'0.9.6-0107'}
 (dist/'pdf').mkdir(parents=True,exist_ok=True)
 books={}
 files=sorted((guide/'images').glob('*.png'))

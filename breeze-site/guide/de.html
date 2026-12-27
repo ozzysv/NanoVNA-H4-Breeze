@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 
-<html lang="de"><meta charset="utf-8"/><title>Breeze – Benutzerhandbuch</title>
-<body>
+<html lang="de"><head><meta charset="utf-8"><title>Breeze – Benutzerhandbuch</title>
+</head><body>
 <section id="s0"><h1>Kapitel 1. Überblick</h1>
-<p>Breeze ist eine alternative Firmware für den NanoVNA-H4. Sie nutzt die Mess- und Kalibrierverfahren des NanoVNA-H. Neben der klassischen Bedienoberfläche Profi bietet sie einen Startbildschirm mit Touchbedienung und eigene Messfunktionen für Antennen, Kabel, Spulen und Kondensatoren. Dieses Handbuch beschreibt Breeze 0.9.0-0066 auf dem NanoVNA-H4 mit STM32F303 und einem Display mit 480 × 320 Pixeln.</p>
+<p>Breeze ist eine alternative Firmware für NanoVNA-H4, die die Mess- und Kalibrieralgorithmen von NanoVNA-H verwendet. Neben der klassischen Profi-Oberfläche bietet sie ein Touchscreen-Startmenü und eigene Modi für Antennen, Kabel und LC-Bauteile. Dieses Handbuch gilt für Breeze 0.9.6-0107 auf dem NanoVNA-H4 mit STM32F303-Mikrocontroller und einem Display mit 480 × 320 Pixeln.</p>
 <p>Breeze ist ein Gemeinschaftsprojekt. Angaben zur HF-Hardware, zur klassischen Bedienoberfläche, zum seriellen Protokoll und zu weiteren Einstellungen finden Sie im ursprünglichen NanoVNA-Handbuch und in der Dokumentation des Ausgangsprojekts.</p>
-<div class="warn">Die Zahlen und Kurven in den Abbildungen sind simuliert. Sie veranschaulichen die Funktionsweise des Geräts und den Messablauf und können erhebliche Fehler enthalten.</div>
-</section>
+<div class="warn">Die Zahlen und Diagramme in den Abbildungen wurden zur Veranschaulichung der Funktionsweise des Geräts und der Messverfahren simuliert. Sie können erhebliche Ungenauigkeiten enthalten.</div>
+<p>Ausgabe 1.2. Die aktualisierten Abbildungen stammen aus dem Simulator. Einige unveränderte Messbeispiele wurden aus der vorherigen Ausgabe übernommen.</p></section>
 <section id="s1"><h2>Funktionen im Überblick</h2>
 <div class="table"><table>
 <tr><th>Startmenü</th><th>Hauptfunktionen</th></tr>
@@ -21,24 +21,14 @@
 <tr><td><strong>Profi</strong></td><td>Klassische NanoVNA-Oberfläche für Messkurven, S1P-/S2P-Export und Feineinstellungen öffnen.</td></tr></table></div>
 <div class="warn">Die Hauptfunktionen von Breeze setzen eine gültige Kalibrierung voraus. Fehlt diese, reicht der Sweep über den kalibrierten Bereich hinaus oder weicht die Ausgangsleistung ab, eignen sich die Messwerte nur zur qualitativen Beurteilung. Prüfen Sie oben den Kalibrierstatus.</div>
 </section>
-<section id="s2"><h2>Schnellstart</h2>
-<p>So führen Sie Ihre erste Messung durch.</p>
-<p>1. Bereiten Sie eine microSD-Karte vor (dringend empfohlen). Formatieren Sie sie mit FAT oder exFAT, erstellen Sie im Stammverzeichnis /Settings/ und kopieren Sie cables.ini und themes.ini gemäß Anhang B dorthin. Legen Sie die Karte vor dem Einschalten ein. Ohne Karte funktionieren Antenna SWR und Frequency response weiterhin. Kabel- und LC-Kalibrierung, Farbschemata und Bildschirmfotos sind eingeschränkt.</p>
-<p>2. Schließen Sie die Stromversorgung an und schalten Sie das Gerät ein. Warten Sie auf das Startmenü. Prüfen Sie rechts oben den Akkustand. Laden Sie einen schwachen Akku zunächst über USB.</p>
-<p>3. Wählen Sie z. B. <strong>Frequency response</strong> (Frequenzgang) oder <strong>Antenna SWR</strong> (Antennen-SWR). Zuerst öffnet sich das Einstellmenü des Messmodus.</p>
-<p>4. Öffnen Sie <strong>Bands / range</strong> (Bänder / Bereich) oder <strong>Frequency range</strong> (Frequenzbereich). Wählen Sie ein Amateurfunkband oder geben Sie Start- und Stoppfrequenz ein. Tippen Sie auf <strong>Apply</strong> (Übernehmen).</p>
-<p>5. Wählen Sie <strong>Calibration → Calibrate</strong> (Kalibrierung → Kalibrieren). Führen Sie Open, Short, Load, Isoln und Thru der Reihe nach aus. Abgeschlossene Schritte werden grün markiert. Tippen Sie auf <strong>Done</strong> (Fertig) und speichern Sie die Kalibrierung in C0 oder auf der microSD-Karte.</p>
-<p>6. Schließen Sie den Prüfling je nach Messung an CH0 bzw. CH1 an. Tippen Sie im Einstellmenü auf <strong>Plot</strong> (Diagramm). In Antenna Tune verschieben Sie den Zielmarker mit dem Wippschalter. In Frequency response und Antenna analysis setzen Sie M1 durch Antippen der Kurve.</p>
-<p>7. Tippen Sie unter dem Diagramm auf <strong>Save</strong> (Speichern). Das Gerät speichert ein BMP-Bild im Stammverzeichnis der microSD-Karte. Öffnen Sie es im Startmenü unter <strong>Files</strong> (Dateien). Für S1P/S2P verwenden Sie das klassische SD-Kartenmenü in <strong>Profi</strong>.</p>
-<div class="warn">Cable tools und LC Meter benötigen zusätzlich eigene Kalibrierungen. Fehlen Dateien, zeigt der jeweilige Bildschirm eine ungültige Kalibrierung an. Lesen Sie vorab die entsprechenden Kapitel.</div>
-</section>
+<section id="s2"><h2>Schnellstart</h2><p>1. Formatieren Sie die microSD-Karte mit FAT oder exFAT, erstellen Sie /Settings/ und kopieren Sie cables.ini und themes.ini dorthin. Setzen Sie die Karte vor dem Einschalten ein. Ohne Karte sind die grundlegenden Messungen möglich, Kalibrierungen und Profile werden jedoch nicht auf SD gespeichert.</p><p>2. Wählen Sie einen Modus, beispielsweise Antenna SWR oder Frequency response. Stellen Sie unter Bands / range die Grenzen ein und tippen Sie auf Apply.</p><p>3. Wählen Sie unter Calibration die Funktion Calibrate. Führen Sie für Antennen OSL (Open, Short, Load) aus, für Frequency response SOLT (zusätzlich Isoln und Thru). Abgeschlossene Schritte werden durch die Farbe des jeweiligen Farbschemas auf den Schaltflächen gekennzeichnet. Tippen Sie auf Done und speichern Sie in C0–C6 oder unter einem eigenen Dateinamen auf der microSD-Karte.</p><p>4. Schließen Sie das Messobjekt an die entsprechenden Ports an, tippen Sie auf Plot und prüfen Sie den CAL-Status. Stellen Sie Marker und Skalen ein.</p><p>5. Bei unterstützten Diagrammen bietet Save die Formate BMP oder S2P an. Öffnen Sie die gespeicherte Datei unter Files. Kabellängenmessungen/TDR und LC-Messungen erfordern gesonderte erweiterte Kalibrierungen.</p><button class="shot"><img alt="Startmenü 0107" height="320" loading="lazy" src="images/ua-0107-measurements.png" width="480"><b>⤢</b></button></section>
 <section id="s3"><h2>Bedienhinweise, Sicherheit und Hardware</h2>
 <h3>Hinweise zum Handbuch</h3>
 <p>• Pfeile wie in <strong>Settings → Firmware → Reset and enter DFU</strong> (Einstellungen → Firmware → Neustart im DFU-Modus) kennzeichnen den Weg zum nächsten Menü oder Befehl.</p>
 <p>• Tippen Sie auf eine Schaltfläche, Zeile oder Kurve. Bewegen Sie den Wippschalter zur Auswahl nach oben oder unten und drücken Sie ihn zum Bestätigen mittig.</p>
 <p>• Mit <strong>Back</strong> (Zurück) links unten oder im Menü kehren Sie eine Ebene zurück. Das Ziel hängt von der aktuellen Ansicht ab.</p>
 <p>• CH0 ist Port 1 für S11. CH1 ist Port 2 und dient üblicherweise als Empfänger für S21.</p>
-<p>• Die SOLT-Hauptkalibrierung liegt intern in C0 oder auf der SD-Karte. Die gesonderten Kalibrierungen für Kabel und LC liegen in /CalibrationAdv/ und können die Hauptkalibrierung nicht ersetzen.</p>
+<p>• Die Hauptkalibrierungen OSL und SOLT werden in C0–C6 oder in benannten Dateien unter /Calibration/ auf der microSD-Karte gespeichert. Die erweiterten Kalibrierungen Cable OSL Adv. und LC OSL Adv. werden separat unter /CalibrationAdv/ gespeichert.</p>
 <p>• CAL OK bedeutet, dass Bereich, Punktzahl und Leistung übereinstimmen. Bei CAL INT liegt der Sweep innerhalb der Kalibriergrenzen, aber Bereich oder Punktzahl weichen ab. Bei CAL OFF ist keine nutzbare Korrektur aktiv. CAL PWR weist auf eine geänderte Ausgangsleistung hin. CAL CA bezeichnet die Kabelkalibrierung.</p>
 <p>• Anhang C erläutert die Kürzel der Menüs und Diagramme, darunter S11, S21, SWR, TDR, SRF, SOLT, CH0, CH1, C0, USB, DFU und TCXO.</p>
 </section>
@@ -71,23 +61,19 @@
 <tr><td>Firmware-Update</td><td>DFU-Systembootloader des STM32</td></tr>
 <tr><td>Stromversorgung</td><td>Stromversorgung und Laden über USB, interner Akku</td></tr></table></div>
 <h3>Welche Kalibrierung brauche ich?</h3>
-<div class="table"><table>
-<tr><th>Aufgabe</th><th>Erforderliche Daten</th></tr>
-<tr><td>Antennen, Filter und Kabeldämpfung</td><td>SOLT-Hauptkalibrierung für Messbereich, Punktzahl und Ausgangsleistung. Laden Sie C0 oder eine Datei aus /Calibration/.</td></tr>
-<tr><td>Länge, Verkürzungsfaktor und TDR</td><td>Kabelkalibrierung der microSD-Karte. Sie dient auch der automatischen Längenschätzung über S11 in Cable Loss.</td></tr>
-<tr><td>Induktivität und Kapazität</td><td>Führen Sie die LC-spezifische OSL-Kalibrierung aus und kompensieren Sie die Adapterkontakte. Wiederholen Sie dies nach einem Adapterwechsel.</td></tr></table></div>
+<div class="table"><table><tr><th>Modus</th><th>Erforderliche Kalibrierung</th></tr><tr><td>Antenna SWR / Multi Band SWR / Antenna analysis</td><td>OSL (oder gültige SOLT)</td></tr><tr><td>Frequency response / Cable Loss S21</td><td>SOLT (fünf Schritte einschließlich Isoln)</td></tr><tr><td>Cable Loss S11</td><td>OSL oder SOLT; für die automatische Längenmessung zusätzlich Cable OSL Adv.</td></tr><tr><td>Cable Analysis / Cable TDR</td><td>Cable OSL Adv., CH0</td></tr><tr><td>LC Meter</td><td>LC OSL Adv. und Adapterkompensation</td></tr></table></div>
 <h3>Vor dem Start</h3>
 <p>Wählen Sie den Arbeitsbereich. Prüfen Sie unter <strong>Settings → Sweep</strong> (Einstellungen → Frequenzdurchlauf) die Punktzahl und Ausgangsleistung sowie im Messmenü gesondert <strong>Sweep Points</strong> (Messpunkte).</p>
 <p>Breeze wird laufend weiterentwickelt. Bezeichnungen und Menüfunktionen können sich ändern. Beachten Sie bei Abweichungen die Geräteanzeige und die Versionshinweise Ihres Builds.</p>
 </section>
 <section id="s6"><h2>Profi-Modus</h2>
-<p><strong>Profi</strong> öffnet die klassische NanoVNA-Oberfläche. Über SD CARD exportieren Sie S1P/S2P. <strong>BACK</strong> (Zurück) im <strong>Profi</strong>-Hauptmenü führt zu Breeze zurück. Die klassische Bedienung beschreibt das separate NanoVNA-Handbuch.</p>
+<p><strong>Profi</strong> öffnet die klassische NanoVNA-Oberfläche. Über SD CARD exportieren Sie S1P/S2P. <strong>BACK</strong> (Zurück) im Profi-Hauptmenü führt zu Breeze zurück. Die klassische Bedienung beschreibt das separate NanoVNA-Handbuch.</p>
 </section>
 <section id="s7"><h1>Kapitel 2. Startbildschirm, Bedienung und Frequenzbereiche</h1>
 </section>
 <section id="s8"><h2>Startbildschirm</h2>
 <p>Beim Start erscheint <strong>Measurements</strong> (Messungen). Rechts oben steht der Akkustand in Prozent. In der Mitte befinden sich neun Tasten in drei Reihen.</p>
-<button class="shot" data-shot="0"><img alt="Startbildschirm" height="320" loading="lazy" src="images/00.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="0"><img alt="Startbildschirm" height="320" loading="lazy" src="images/00.png" width="480"><b>⤢</b></button>
 <div class="table"><table>
 <tr><th>Reihe</th><th>Taste</th><th>Funktion</th></tr>
 <tr><td>1</td><td>Frequency response</td><td>Logarithmischen Betrag von S21 und optional eine zweite S11- oder S21-Kurve einstellen.</td></tr>
@@ -109,37 +95,18 @@
 <p>• In Antenna Tune ändern Sie die Zielfrequenz nur mit dem Wippschalter. Antippen der Kurve verschiebt den Zielmarker nicht.</p>
 <p>• Viele Einstellungen werden erst mit <strong>Plot</strong> (Diagramm) oder <strong>Apply</strong> (Übernehmen) im Messprofil gespeichert. Bestätigen Sie Änderungen vor Verlassen des Menüs.</p>
 <p>• Während eines Sweeps beendet das Gerät unter Umständen erst die laufende Messreihe. Warten Sie, bis Bildschirmfotos und Kalibrierdateien vollständig gespeichert sind.</p>
-<p>Geben Sie die Frequenz ein und tippen Sie auf <strong>kHz</strong>, <strong>MHz</strong> oder <strong>GHz</strong>. Für 14,2 <strong>MHz</strong> geben Sie 14.2 ein und tippen auf <strong>MHz.</strong> Prüfen Sie bei abgelehnten Werten Einheit und Frequenzgrenzen.</p>
+<p>Geben Sie die Frequenz ein und tippen Sie auf <strong>kHz</strong>, <strong>MHz</strong> oder <strong>GHz</strong>. Für 14,2 MHz geben Sie 14.2 ein und tippen auf <strong>MHz.</strong> Prüfen Sie bei abgelehnten Werten Einheit und Frequenzgrenzen.</p>
 </section>
-<section id="s10"><h2>Status, Speichern und Messkurvenspeicher</h2>
-<p>In der Messansicht steht der Kalibrierstatus meist oben mittig, der Akkustand rechts oben.</p>
-<div class="table"><table>
-<tr><th>Status</th><th>Bedeutung</th></tr>
-<tr><td>CAL OK</td><td>Bereich, Punktzahl und Ausgangsleistung stimmen genau mit der geladenen Kalibrierung überein. Die Korrektur ist aktiv.</td></tr>
-<tr><td>CAL INT</td><td>Der Sweep liegt innerhalb der Kalibriergrenzen. Grenzen oder Punktzahl weichen ab oder die Interpolationskennung ist gesetzt. Siehe Kapitel 7.</td></tr>
-<tr><td>CAL OFF</td><td>Keine nutzbaren Kalibrierdaten oder Korrektur deaktiviert. Nur qualitative Beurteilung möglich.</td></tr>
-<tr><td>CAL PWR</td><td>Die Ausgangsleistung weicht vom gespeicherten Wert ab. Die Korrektur ist unzuverlässig. Stellen Sie die ursprüngliche Leistung ein oder kalibrieren Sie neu.</td></tr>
-<tr><td>CAL CA</td><td>Rot hinterlegt bedeutet meist, dass die Kabelkalibrierung fehlt oder ungültig ist. Cable Analysis und TDR zeigen bei gültiger Kabelkalibrierung CAL OK. In Cable Loss hat die Warnung zum Kalibrierpaar Vorrang, auch wenn die Hauptkalibrierung noch eine Anzeige der Gesamtdämpfung in dB ermöglicht.</td></tr></table></div>
-<p>Hauptkalibrierung (C0 oder SD), Kabel- und LC-Kalibrierung sind unabhängig. Siehe Kapitel 7, 5 und 6.</p>
-<h3>Bildschirmfotos speichern</h3>
-<p><strong>Save</strong> (Speichern) speichert ein BMP im Stammverzeichnis der microSD-Karte. Die Funktion steht bei der Antennenabstimmung sowie in den Diagrammen für Frequenzgang, Antennenanalyse, Kabel und LC bereit. Öffnen Sie in Multi Band SWR zuerst ein Band. Ohne Karte erscheint eine Fehlermeldung. Zum Ansehen wählen Sie <strong>Files</strong> (Dateien) im Startmenü.</p>
-<p>• Die Liste zeigt Bildschirmfotos aus dem Stammverzeichnis.</p>
-<p>• Unten finden Sie Delete (Löschen), vorige Seite (&lt;), nächste Seite (&gt;) und Schließen (X).</p>
-<p>• Hier lassen sich keine S1P-/S2P-Dateien, Kalibrierungen oder Firmwaredateien laden.</p>
-<h3>Messdaten speichern</h3>
-<p>Speichern Sie S1P/S2P über das klassische SD-Menü in <strong>Profi</strong>. Die eigenen Messansichten dieser Breeze-Version exportieren keine Touchstone-Dateien.</p>
-<h3>Kurvenspeicher</h3>
-<p>In Frequency response, Antenna analysis und Cable TDR hält <strong>Memory</strong> (Kurvenspeicher) eine Vergleichskurve im RAM. Sie wird nicht auf die Karte geschrieben. Speichern Sie sie nach dem Löschen, einem Moduswechsel oder Neustart erneut. Im Frequenzgangmenü können Sie die Kurve wählen, ein- und ausblenden oder den Speicher leeren.</p>
-</section>
+<section id="s10"><h2>Status, Speichern und Messkurvenspeicher</h2><p>Prüfen Sie auf dem Messbildschirm die Kalibrieranzeige am oberen Rand. Unter Settings, in dessen Untermenüs und unter Files wird der CAL-Status nicht angezeigt.</p><div class="table"><table><tr><th>Status</th><th>Bedeutung</th></tr><tr><td>CAL OK</td><td>Gültige Korrektur für die aktuellen Bedingungen.</td></tr><tr><td>CAL INT</td><td>Interpolation innerhalb des kalibrierten Frequenzbereichs.</td></tr><tr><td>CAL PWR</td><td>Abweichende Ausgangsleistung.</td></tr><tr><td>CAL OFF</td><td>Keine gültige Korrektur vorhanden oder Korrektur deaktiviert.</td></tr><tr><td>CAL S21</td><td>Für den S21-Modus fehlt eine vollständige SOLT-Kalibrierung; OSL reicht nicht aus. Rot hinterlegte Anzeige.</td></tr><tr><td>CAL CA</td><td>Erweiterte Kabelkalibrierung fehlt oder ist ungültig.</td></tr><tr><td>No SD</td><td>Gelb hinterlegte Warnung: Karte fehlt oder ist nicht zugänglich.</td></tr><tr><td>FILE</td><td>Anzeige gespeicherter Daten statt einer laufenden Messung.</td></tr></table></div><button class="shot"><img alt="Warnung CAL S21" height="320" loading="lazy" src="images/ua-0107-cal-s21.png" width="480"><b>⤢</b></button><button class="shot"><img alt="Warnung No SD" height="320" loading="lazy" src="images/ua-0107-no-sd.png" width="480"><b>⤢</b></button><p>Ohne microSD-Karte liegt die Hauptkorrektur nur vorübergehend im RAM. Beim Moduswechsel oder Ausschalten kann sie verloren gehen. Speichern auf SD ist nicht möglich. Memory hält die Kurve nur zum Vergleich im RAM; Save speichert eine Datei. Siehe den Abschnitt „Was Files und Firmware speichern“.</p></section>
 <section id="s11"><h2>Bänder und Sweep-Grenzen</h2>
 <p>In Cable Loss wählen Sie <strong>Frequency range</strong> (Frequenzbereich), in anderen Modi mit Bandwahl <strong>Bands / range</strong> (Bänder / Bereich). Wählen Sie Bänder aus /Settings/bands.ini, erweitern Sie den Bereich prozentual, geben Sie Start und Stop von Hand ein oder aktivieren Sie die Bandmarkierung. Bestätigen Sie mit <strong>Apply</strong> (Übernehmen).</p>
 </section>
 <section id="s12"><h2>Bänder aus der Liste auswählen</h2>
 <p>Öffnen Sie im Messmenü <strong>Bands / range</strong> (Bänder / Bereich) und dann <strong>Bands</strong> (Bänder). Namen und Frequenzen stammen aus /Settings/bands.ini.</p>
-<button class="shot" data-shot="1"><img alt="Bänder aus der Liste auswählen" height="320" loading="lazy" src="images/01.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="1"><img alt="Bänder aus der Liste auswählen" height="320" loading="lazy" src="images/01.png" width="480"><b>⤢</b></button>
 <p>1. Antippen wählt ein Band aus, erneutes Antippen hebt die Auswahl auf. Für mehrere Bänder tippen Sie jedes einzeln an. Blättern Sie mit <strong>Next page</strong> (Nächste Seite).</p>
 <p>2. <strong>Clean</strong> (Auswahl löschen) löscht die Auswahl. Die Datei bands.ini bleibt erhalten. <strong>Back</strong> (Zurück) führt zur Bereichseinstellung zurück.</p>
-<button class="shot" data-shot="2"><img alt="Bänder aus der Liste auswählen" height="320" loading="lazy" src="images/02.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="2"><img alt="Bänder aus der Liste auswählen" height="320" loading="lazy" src="images/02.png" width="480"><b>⤢</b></button>
 <p>3. Prüfen Sie <strong>Start</strong> und <strong>Stop</strong> (Ende). Im Beispiel ergibt eine Erweiterung des 20-m-Bandes um 30 % einen Sweep von 9,800 bis 18,655 MHz. Das ursprüngliche Band von 14,000 bis 14,350 MHz ist farbig hinterlegt.</p>
 <p>4. Lesen Sie die zweite Zeile von <strong>Apply</strong> (Übernehmen). Im Beispiel ist eine Interpolation zu erwarten. <strong>Apply</strong> (Übernehmen) übernimmt die Grenzen, <strong>Cancel</strong> (Abbrechen) verwirft die Änderungen.</p>
 <h3>Bedienelemente der Bereichsauswahl</h3>
@@ -163,14 +130,14 @@
 <p>• Im Messmenü wählen Sie zyklisch 51, 101, 201, 301 oder 401 Punkte. <strong>Plot</strong> (Diagramm) oder <strong>Apply</strong> (Übernehmen) speichert die Punktzahl für diesen Modus. Die Messdichte ändert sich, das gespeicherte Kalibrierraster bleibt erhalten.</p>
 <p>• <strong>Settings → Sweep → Sweep Points</strong> (Einstellungen → Frequenzdurchlauf → Messpunkte) bestimmt die Punktzahl der Hauptkalibrierung. Der Assistent verwendet sie während der Messung der Standards. Danach gilt wieder die jeweilige Punktzahl des Messmodus.</p>
 <div class="warn">Bei abweichendem Messraster versucht Breeze zu interpolieren und zeigt dies oben an. Das genügt oft für schnelle Prüfungen innerhalb des kalibrierten Bereichs. Kalibrieren Sie für genaue Messungen oder nahe den Grenzen mit dem vorgesehenen Messbereich und derselben Punktzahl neu.</div>
-<p>Frequenzgrenzen, Punktzahl, Diagrammauswahl und Kalibrieroptionen gehören zum Messprofil. <strong>Plot</strong> (Diagramm) oder <strong>Apply</strong> (Übernehmen) im Bereichseditor speichert das Profil für den nächsten Aufruf. Eine gültige Datei /Settings/profiles.bin hat Vorrang. Ohne Karte nutzt Breeze den internen Flash-Speicher. Das Profil verändert die Kalibrierdaten nicht.</p>
+<p>Die Grenzen, Punktzahl, Diagrammart und Kalibriereinstellungen bilden ein Modusprofil. Breeze speichert es mit <strong>Plot</strong> (Diagramm) oder <strong>Apply</strong> (Übernehmen) im Bereichseditor und stellt es beim nächsten Aufruf wieder her. Profile werden ausschließlich in /Settings/profiles.bin auf der microSD-Karte gespeichert. Ohne Karte sind Änderungen vorübergehend. Das Speichern eines Profils ändert die Kalibrierdaten nicht.</p>
 </section>
 <section id="s14"><h1>Kapitel 3. Antennenmessungen</h1>
 <p><strong>Antenna SWR</strong> (Antennen-SWR) dient zum Abstimmen auf einem Band, <strong>Multi Band SWR</strong> (Mehrband-SWR) zum Bandvergleich und <strong>Antenna analysis</strong> (Antennenanalyse) zur Untersuchung von Impedanz und Anpassung. Alle drei messen S11 an CH0 mit der Hauptkalibrierung.</p>
 </section>
 <section id="s15"><h2>Antenna SWR</h2>
 <p>Tippen Sie im Startmenü auf <strong>Antenna SWR</strong> (Antennen-SWR), um die Messung einzurichten.</p>
-<button class="shot" data-shot="3"><img alt="Antenna SWR" height="320" loading="lazy" src="images/03.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="3"><img alt="Antenna SWR" height="320" loading="lazy" src="images/03.png" width="480"><b>⤢</b></button>
 <div class="table"><table>
 <tr><th>Merkmal</th><th>Funktion</th></tr>
 <tr><td><strong>Bands / range</strong> (Bänder / Bereich)</td><td>Band wählen oder Grenzen eingeben. Siehe Kapitel 2.</td></tr>
@@ -181,7 +148,7 @@
 <tr><td><strong>Back</strong> (Zurück)</td><td>Zum Startmenü zurückkehren.</td></tr>
 <tr><td><strong>Plot</strong> (Diagramm)</td><td><strong>Antenna Tune</strong> (Antennenabstimmung) öffnen und Messung starten.</td></tr></table></div>
 <p>Mit <strong>Plot</strong> (Diagramm) öffnen Sie die Abstimmansicht.</p>
-<button class="shot" data-shot="4"><img alt="Antenna SWR" height="320" loading="lazy" src="images/04.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="4"><img alt="Antenna SWR" height="320" loading="lazy" src="images/04.png" width="480"><b>⤢</b></button>
 <p>Die große Zahl links ist das SWR bei der Zielfrequenz des gelben Markers M1. Rechts stehen folgende Werte.</p>
 <div class="table"><table>
 <tr><th>Anzeige</th><th>Bedeutung</th></tr>
@@ -194,7 +161,7 @@
 <p>• <strong>Back</strong> (Zurück) öffnet die Einstellungen von Antenna SWR. Erneutes Antippen führt ins Startmenü.</p>
 <p>• <strong>Bands</strong> (Bänder) öffnet die Bandwahl und Bereichseinstellung.</p>
 <p>• <strong>Zoom</strong> (Vergrößerung) wechselt zwischen ×1, ×2 und ×4 und zentriert die Frequenzachse auf M1. Der Sweep bleibt innerhalb des ursprünglichen Bereichs.</p>
-<p>• <strong>Save</strong> (Speichern) speichert den Bildschirm als BMP.</p>
+<p>• <strong>Save</strong> (Speichern) — BMP (Bildschirmfoto) oder S2P (Messdaten) auswählen.</p>
 <h3>Antenne abstimmen</h3>
 <p>1. Wählen Sie Band oder Bereich, SWR scale und SWR limit. Tippen Sie auf <strong>Plot</strong> (Diagramm).</p>
 <p>2. Bewegen Sie den Zielmarker M1 mit dem Wippschalter nach oben oder unten. Er rastet am nächsten Messpunkt ein. Die Zielfrequenz oben und die großen Ziffern links werden aktualisiert. Antippen der Kurve verschiebt den Marker nicht.</p>
@@ -205,7 +172,7 @@
 </section>
 <section id="s16"><h2>Multi Band SWR</h2>
 <p>Vergleichen Sie mehrere Amateurfunkbänder. Wie bei Antenna SWR stehen Bands / range, SWR scale, SWR limit, Sweep Points, Calibration, Back und Plot zur Verfügung.</p>
-<button class="shot" data-shot="5"><img alt="Multi Band SWR" height="320" loading="lazy" src="images/05.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="5"><img alt="Multi Band SWR" height="320" loading="lazy" src="images/05.png" width="480"><b>⤢</b></button>
 <p><strong>Plot</strong> (Diagramm) startet die Messung der gewählten Bänder der Reihe nach. Nach jedem Band wird die jeweilige Zeile aktualisiert.</p>
 <p>• Bis zu sechs Zeilen sind sichtbar. Mit <strong>Up</strong> (Aufwärts) und <strong>Down</strong> (Abwärts) blättern Sie durch längere Listen.</p>
 <p>• Jede Zeile zeigt Bandnamen, fünf farbige Segmente, SWR und Frequenz der besten Anpassung.</p>
@@ -221,7 +188,7 @@
 <p>Tippen Sie eine Zeile an und öffnen Sie sie durch erneutes Antippen oder mit <strong>Open</strong> (Öffnen). Alternativ wählen Sie mit dem Wippschalter und drücken ihn. <strong>Back</strong> (Zurück) führt aus der Einzelansicht zur Liste. Lassen Sie die Messung für den Vergleich mehrerer Durchläufe weiterlaufen.</p>
 </section>
 <section id="s17"><h2>Ergebnisse von Multi Band SWR lesen</h2>
-<button class="shot" data-shot="6"><img alt="Ergebnisse von Multi Band SWR lesen" height="320" loading="lazy" src="images/06.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="6"><img alt="Ergebnisse von Multi Band SWR lesen" height="320" loading="lazy" src="images/06.png" width="480"><b>⤢</b></button>
 <p>Das Gerät misst gerade auf 40 m. Der blaue Hintergrund wandert automatisch. Der gelbe Rahmen bleibt auf der gewählten Zeile für 80 m. Dort liegt das SWR-Minimum bei 1,35 auf 3,650 MHz.</p>
 <h3>Balkenanzeige ablesen</h3>
 <div class="table"><table>
@@ -241,7 +208,7 @@
 </section>
 <section id="s18"><h2>Antenna analysis</h2>
 <p>Prüfen Sie den Verlauf der Anpassung sowie die Lage von Resonanz und SWR-Minimum. Das Menü bietet <strong>Bands / range</strong> (Bänder / Bereich), <strong>Graph</strong> (Diagrammtyp), <strong>Analysis</strong> (Analyse), <strong>Sweep Points</strong> (Messpunkte), <strong>Calibration</strong> (Kalibrierung), <strong>Back</strong> (Zurück) und <strong>Plot</strong> (Diagramm).</p>
-<button class="shot" data-shot="7"><img alt="Antenna analysis" height="320" loading="lazy" src="images/07.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="7"><img alt="Antenna analysis" height="320" loading="lazy" src="images/07.png" width="480"><b>⤢</b></button>
 <h3>Diagrammtypen</h3>
 <p><strong>Graph</strong> (Diagrammtyp) schaltet zwischen vier Ansichten um.</p>
 <div class="table"><table>
@@ -251,7 +218,7 @@
 <tr><td>|Z| + Phase</td><td>Betrag und Phase der Impedanz über der Frequenz.</td></tr>
 <tr><td><strong>Smith chart</strong> (Smith-Diagramm)</td><td>S11 im komplexen Impedanzraster. Beurteilen Sie die Lage des Anpassungspunkts und die Größe der Schleifen.</td></tr></table></div>
 <p><strong>Analysis</strong> (Analyse) bietet OFF, Resonance, Min SWR und RES + MIN. Je nach Auswahl markiert das Gerät Resonanz, SWR-Minimum oder beides. Die untere Taste und das Anzeigefeld zeigen den Modus. Lesen Sie Statusleiste, M1-Werte und Marker im Diagramm ab.</p>
-<button class="shot" data-shot="8"><img alt="Antenna analysis" height="320" loading="lazy" src="images/08.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="8"><img alt="Antenna analysis" height="320" loading="lazy" src="images/08.png" width="480"><b>⤢</b></button>
 <p>Im Beispiel R + X ist der Wirkwiderstand gelb, der Blindwiderstand türkis. M1-Werte und Frequenz stehen rechts. Die zweite Taste unten wechselt den Analysemodus. Die unteren Ecken zeigen Werte für M1 oder die automatischen Marker.</p>
 <p>• Verschieben Sie M1 durch Antippen der Kurve oder mit dem Wippschalter. Anzeigen und Analysemarker werden aktualisiert.</p>
 <p>• <strong>Analysis</strong> (Analyse) wechselt zwischen <strong>OFF → Resonance → Min SWR → RES + MIN</strong> (Aus → Resonanz → SWR-Minimum → RES + MIN). Im Smith-Diagramm fehlt diese Taste.</p>
@@ -261,14 +228,14 @@
 <section id="s19"><h2>Zwei Messkurven auswählen</h2>
 <p>Tippen Sie in <strong>Antenna analysis</strong> (Antennenanalyse) auf <strong>Graph</strong> (Diagrammtyp), bis das gewünschte Paar erscheint, dann auf <strong>Plot</strong> (Diagramm). M1 steht in beiden Beispielen auf derselben Frequenz. Lesen Sie Gelb links und Blau rechts ab.</p>
 <h3>SWR + X (Stehwellenverhältnis und Blindwiderstand)</h3>
-<button class="shot" data-shot="9"><img alt="Zwei Messkurven auswählen" height="320" loading="lazy" src="images/09.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="9"><img alt="Zwei Messkurven auswählen" height="320" loading="lazy" src="images/09.png" width="480"><b>⤢</b></button>
 <p>Suchen Sie das Minimum der gelben Kurve und prüfen Sie dort X. Verschieben Sie M1 zum Nulldurchgang der blauen Kurve und vergleichen Sie das SWR. Liegen beide Punkte nahe beieinander, blenden Sie RES und MIN zusammen ein.</p>
 <h3>|Z| + Phase (Betrag und Phase der Impedanz)</h3>
-<button class="shot" data-shot="10"><img alt="Zwei Messkurven auswählen" height="320" loading="lazy" src="images/10.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="10"><img alt="Zwei Messkurven auswählen" height="320" loading="lazy" src="images/10.png" width="480"><b>⤢</b></button>
 <p>Bei M1 beträgt der Impedanzbetrag etwa 66 Ω, die Phase ist negativ. Tippen Sie rechts unten auf die M1-Werte, um R und X getrennt anzuzeigen. Prüfen Sie die Frequenz oben in der Detailansicht.</p>
 </section>
 <section id="s20"><h2>Automatische Anzeigen und manueller Marker</h2>
-<button class="shot" data-shot="11"><img alt="Automatische Anzeigen und manueller Marker" height="320" loading="lazy" src="images/11.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="11"><img alt="Automatische Anzeigen und manueller Marker" height="320" loading="lazy" src="images/11.png" width="480"><b>⤢</b></button>
 <p>Schalten Sie mit <strong>Analysis</strong> (Analyse) durch die Optionen. Die Taste zeigt den aktuellen Modus. Lassen Sie M1 zum Vergleich mit den automatisch erkannten Punkten auf der Betriebsfrequenz.</p>
 <div class="table"><table>
 <tr><th>Modus</th><th>Prüfschritt</th></tr>
@@ -282,15 +249,15 @@
 </section>
 <section id="s21"><h2>Impedanz vor und nach dem Abstimmen vergleichen</h2>
 <p>Öffnen Sie R + X und warten Sie einen vollständigen Sweep ab. Tippen Sie auf <strong>Memory</strong> (Kurvenspeicher) und wählen Sie die Vergleichsgröße.</p>
-<button class="shot" data-shot="12"><img alt="Impedanz vor und nach dem Abstimmen vergleichen" height="320" loading="lazy" src="images/12.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="12"><img alt="Impedanz vor und nach dem Abstimmen vergleichen" height="320" loading="lazy" src="images/12.png" width="480"><b>⤢</b></button>
 <p>Der Speicher ist hier leer. Tippen Sie zum Speichern von R unter Resistance auf <strong>Store</strong> (Speichern), für X unter Reactance. Die mittlere Taste zeigt die gespeicherte Größe.</p>
-<button class="shot" data-shot="13"><img alt="Impedanz vor und nach dem Abstimmen vergleichen" height="320" loading="lazy" src="images/13.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="13"><img alt="Impedanz vor und nach dem Abstimmen vergleichen" height="320" loading="lazy" src="images/13.png" width="480"><b>⤢</b></button>
 <p>Im Beispiel ist R gespeichert. Tippen Sie auf <strong>Back</strong> (Zurück) und stimmen Sie die Antenne ab. Vergleichen Sie beide Kurven bei derselben Frequenz. Memory: ON blendet die gespeicherte Kurve vorübergehend aus, <strong>Clear Memory</strong> (Speicher leeren) löscht sie.</p>
 </section>
 <section id="s22"><h2>Smith-Diagramm und Antennendaten</h2>
-<button class="shot" data-shot="14"><img alt="Smith-Diagramm und Antennendaten" height="320" loading="lazy" src="images/14.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="14"><img alt="Smith-Diagramm und Antennendaten" height="320" loading="lazy" src="images/14.png" width="480"><b>⤢</b></button>
 <p>Wählen Sie einen Punkt auf der S11-Kurve. Rechts stehen Frequenz, R und X bei M1. Antippen öffnet <strong>Antenna details</strong> (Antennendaten). In anderen Antennendiagrammen tippen Sie rechts unten auf die M1-Werte.</p>
-<button class="shot" data-shot="15"><img alt="Smith-Diagramm und Antennendaten" height="320" loading="lazy" src="images/15.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="15"><img alt="Smith-Diagramm und Antennendaten" height="320" loading="lazy" src="images/15.png" width="480"><b>⤢</b></button>
 <div class="table"><table>
 <tr><th>Parameter</th><th>Messwert bei M1 (14,2275 MHz)</th></tr>
 <tr><td><strong>SWR</strong> (Stehwellenverhältnis)</td><td>Das Stehwellenverhältnis beträgt 2,00.</td></tr>
@@ -305,9 +272,9 @@
 </section>
 <section id="s23"><h2>Smith-Diagramm verwenden</h2>
 <p>Wählen Sie in <strong>Antenna analysis</strong> (Antennenanalyse) mit <strong>Graph</strong> (Diagrammtyp) die Option <strong>Smith chart</strong> (Smith-Diagramm) und tippen Sie auf <strong>Plot</strong> (Diagramm). <strong>Analysis</strong> (Analyse) ist hier nicht verfügbar.</p>
-<button class="shot" data-shot="16"><img alt="Smith-Diagramm verwenden" height="320" loading="lazy" src="images/16.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="16"><img alt="Smith-Diagramm verwenden" height="320" loading="lazy" src="images/16.png" width="480"><b>⤢</b></button>
 <p>Antippen wählt den nächstgelegenen Messpunkt. Bei dicht benachbarten Kurvenabschnitten prüfen Sie die Frequenz rechts und stellen M1 mit dem Wippschalter fein ein.</p>
-<button class="shot" data-shot="17"><img alt="Smith-Diagramm verwenden" height="320" loading="lazy" src="images/17.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="17"><img alt="Smith-Diagramm verwenden" height="320" loading="lazy" src="images/17.png" width="480"><b>⤢</b></button>
 <p>Tippen Sie unten ins Diagramm, um die Tasten einzublenden. Nach etwa fünf Sekunden ohne Berührung erscheinen wieder die Frequenzgrenzen.</p>
 <p>• <strong>Memory</strong> (Kurvenspeicher) öffnet den Speicher für komplexe S11-Werte. <strong>Save</strong> (Speichern) schreibt ein Bildschirmfoto auf die microSD-Karte.</p>
 <p>• Tippen Sie rechts auf die Zahlen für Details und prüfen Sie nach der Rückkehr die Position von M1.</p>
@@ -324,7 +291,7 @@
 </section>
 <section id="s26"><h2>Einstellungen und Diagrammwahl</h2>
 <p>Wählen Sie im Startmenü <strong>Frequency response</strong> (Frequenzgang).</p>
-<button class="shot" data-shot="18"><img alt="Einstellungen und Diagrammwahl" height="320" loading="lazy" src="images/18.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="18"><img alt="Einstellungen und Diagrammwahl" height="320" loading="lazy" src="images/18.png" width="480"><b>⤢</b></button>
 <div class="table"><table>
 <tr><th>Merkmal</th><th>Funktion</th></tr>
 <tr><td><strong>Bands / range</strong> (Bänder / Bereich)</td><td>Band wählen oder Start- und Stoppfrequenz eingeben.</td></tr>
@@ -346,18 +313,18 @@
 <section id="s27"><h2>Frequenzgang mit einer oder zwei Skalen</h2>
 <p>Wählen Sie in <strong>Frequency response</strong> (Frequenzgang) zuerst <strong>Graph</strong> (Diagrammtyp) und dann <strong>Plot</strong> (Diagramm). Die vier Ansichten zeigen dasselbe Modell von 10 bis 30 MHz.</p>
 <h3>S21 LogMag</h3>
-<button class="shot" data-shot="19"><img alt="Frequenzgang mit einer oder zwei Skalen" height="320" loading="lazy" src="images/19.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="19"><img alt="Frequenzgang mit einer oder zwei Skalen" height="320" loading="lazy" src="images/19.png" width="480"><b>⤢</b></button>
 <p>In der Einzelansicht ist das S21-Maximum leicht zu finden. Tippen Sie auf den gewünschten Bereich und verschieben Sie M1 mit dem Wippschalter zu benachbarten Punkten. Frequenz und Pegel stehen rechts unten.</p>
 <h3>S21 LogMag + S11 SWR</h3>
-<button class="shot" data-shot="20"><img alt="Frequenzgang mit einer oder zwei Skalen" height="320" loading="lazy" src="images/20.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="20"><img alt="Frequenzgang mit einer oder zwei Skalen" height="320" loading="lazy" src="images/20.png" width="480"><b>⤢</b></button>
 <p>Die hellblaue Kurve gehört zur rechten Skala. Beide M1-Werte gelten für dieselbe Frequenz. Setzen Sie den Marker in den Durchlassbereich und prüfen Sie, ob maximale Transmission und minimales SWR zusammenfallen.</p>
 </section>
 <section id="s28"><h2>Reflexion und Phase auf der zweiten Achse</h2>
 <h3>S21 LogMag + S11 LogMag</h3>
-<button class="shot" data-shot="21"><img alt="Reflexion und Phase auf der zweiten Achse" height="320" loading="lazy" src="images/21.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="21"><img alt="Reflexion und Phase auf der zweiten Achse" height="320" loading="lazy" src="images/21.png" width="480"><b>⤢</b></button>
 <p>Beide Kurven sind in dB angegeben, können aber verschiedene Skalen haben. Vergleichen Sie die M1-Werte. Am Schnittpunkt müssen die Pegel nicht gleich sein.</p>
 <h3>S21 LogMag + S21 Phase</h3>
-<button class="shot" data-shot="22"><img alt="Reflexion und Phase auf der zweiten Achse" height="320" loading="lazy" src="images/22.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="22"><img alt="Reflexion und Phase auf der zweiten Achse" height="320" loading="lazy" src="images/22.png" width="480"><b>⤢</b></button>
 <p>Rechts steht die Phase in Grad. Setzen Sie M1 an eine Stelle mit steilem Phasenverlauf. Tippen Sie auf <strong>Zoom</strong> (Vergrößerung) und warten Sie den Sweep im engeren Bereich ab.</p>
 <p><strong>Filter analysis</strong> (Filteranalyse) nutzt unabhängig von der zweiten Kurve den Betrag von S21. OFF im Einstellmenü blendet die automatischen Marker aus.</p>
 </section>
@@ -379,37 +346,19 @@
 <div class="warn">Die Analyse schätzt die 3-dB-Punkte relativ zum Maximum. Einflüsse von Messaufbau, Kabeln und Anpassnetzwerken werden nicht automatisch entfernt. Legen Sie die Kalibrierebenen an die Filteranschlüsse. Vergleichen Sie Filter unter gleichen Bedingungen.</div>
 </section>
 <section id="s30"><h2>Bedienung, Skalen und Kurvenspeicher</h2>
-<button class="shot" data-shot="23"><img alt="Bedienung, Skalen und Kurvenspeicher" height="320" loading="lazy" src="images/23.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="23"><img alt="Bedienung, Skalen und Kurvenspeicher" height="320" loading="lazy" src="images/23.png" width="480"><b>⤢</b></button>
 <p>Der erste Kurvenname steht links oben, der zweite rechts oben. Bei einer Kurve bleibt die rechte Seite leer. Eine eingeblendete Speicherkurve wird mittig gekennzeichnet. Unten stehen <strong>Back</strong> (Zurück), <strong>Zoom</strong> (Vergrößerung), <strong>Save</strong> (Speichern) und <strong>Memory</strong> (Kurvenspeicher).</p>
 <p>• Verschieben Sie M1 per Berührung oder Wippschalter. Rechts unten stehen Frequenz und Messwert bei M1.</p>
 <p>• <strong>Zoom</strong> (Vergrößerung) wechselt zwischen ×1, ×2 und ×4. Das Gerät misst den engeren Bereich um M1 erneut. Die Kalibrierdaten bleiben erhalten. ×1 stellt den ursprünglichen Bereich wieder her.</p>
 <p>• <strong>Back</strong> (Zurück) führt zu den Einstellungen von Frequency response. <strong>Plot</strong> (Diagramm) startet erneut.</p>
-<p>• <strong>Save</strong> (Speichern) speichert ein BMP im Stammverzeichnis der microSD-Karte.</p>
+<p>• <strong>Save</strong> (Speichern) bietet BMP oder S2P im Stammverzeichnis der microSD-Karte an.</p>
 <p>• <strong>Memory</strong> (Kurvenspeicher) bietet Speichern, Ein- und Ausblenden, Zurück und Löschen. Wählen Sie die zu speichernde Kurve anhand ihres Namens.</p>
 <h3>Skalenmenü</h3>
 <p>Tippen Sie auf eine freie Stelle der linken oder rechten Skala. Wählen Sie <strong>Default</strong> (Standard), <strong>Auto Max</strong> (automatisches Maximum), <strong>Auto Min</strong> (automatisches Minimum) oder <strong>Auto Min Max</strong> (automatisches Minimum und Maximum). <strong>Apply</strong> (Übernehmen) speichert die Skalierung für dieses Diagramm. <strong>Back</strong> (Zurück) ohne Bestätigung verwirft die Auswahl. Bei einer Kurve fehlen die rechte Achse und ihr Menü. Die Auswahl wird beim nächsten Aufruf wiederhergestellt.</p>
 <h3>Kurven vergleichen</h3>
 <p>Speichern Sie die erste Kurve. Wechseln Sie den Prüfling, ändern Sie die Anpassung oder wiederholen Sie den Sweep. Schalten Sie Memory zum Vergleich ein und aus. Die Kurve bleibt bis zum Löschen, Moduswechsel oder Neustart im RAM und wird nicht auf SD gespeichert. Grenzen, Punktzahl und Diagrammtyp müssen für die Überlagerung übereinstimmen.</p>
 </section>
-<section id="s31"><h2>Vertikale Skalen und Kurvenspeicher</h2>
-<p>Tippen Sie links auf die S21-Skala oder rechts auf die Skala der zweiten Kurve. Das Beispiel zeigt das S21-Menü.</p>
-<button class="shot" data-shot="24"><img alt="Vertikale Skalen und Kurvenspeicher" height="320" loading="lazy" src="images/24.png" width="480"/><b>⤢</b></button>
-<div class="table"><table>
-<tr><th>Taste</th><th>Aktion</th></tr>
-<tr><td>Default</td><td>Standardgrenzen wiederherstellen.</td></tr>
-<tr><td>Auto Max</td><td>Obergrenze automatisch anpassen.</td></tr>
-<tr><td>Auto Min</td><td>Untergrenze automatisch anpassen.</td></tr>
-<tr><td>Auto Min Max</td><td>Beide Grenzen an die Messwerte anpassen.</td></tr></table></div>
-<p><strong>Apply</strong> (Übernehmen) bestätigt, <strong>Back</strong> (Zurück) verwirft. Die vertikale Skalierung belässt die Frequenzgrenzen unverändert. <strong>Zoom</strong> (Vergrößerung) ändert den horizontalen Bereich.</p>
-<h3>Zwei Messungen vergleichen</h3>
-<p>1. Warten Sie einen vollständigen Sweep ab und tippen Sie auf <strong>Memory</strong> (Kurvenspeicher). Wählen Sie <strong>Store</strong> (Speichern) unter der gewünschten Größe. Die erste Zeile bezeichnet die Kurve.</p>
-<p>2. Kehren Sie zum Diagramm zurück und wechseln Sie den Prüfling. Lassen Sie Bereich, Punktzahl und Diagrammtyp unverändert. Vergleichen Sie die neue mit der gespeicherten Kurve.</p>
-<p>3. Öffnen Sie das Menü erneut. Memory: ON und Memory: OFF blenden die Kurve ein und aus. <strong>Clear Memory</strong> (Speicher leeren) löscht sie.</p>
-<div class="warn"><strong>Save</strong> (Speichern) im Diagramm speichert ein Bildschirmfoto. Das BMP bleibt nach dem Ausschalten erhalten, lässt sich aber nicht als Vergleichskurve laden.</div>
-<h3>Messwerte und Grenzen</h3>
-<p>Eine gültige Hauptkalibrierung ist Voraussetzung für die quantitative Auswertung der logarithmischen Beträge von S21 und S11, des SWR aus S11 und der S21-Phase. Einfügedämpfung und Verstärkung bei S21 werden in dB angegeben. Das SWR aus S11 ist nur für Werte ≥ 1 gültig. CAL INT kennzeichnet interpolierte Korrekturen im kalibrierten Bereich. Kalibrieren Sie für genaue Messungen mit denselben Grenzen und derselben Punktzahl neu.</p>
-<p>S1P/S2P speichern Sie im klassischen SD-Menü in <strong>Profi</strong>. <strong>Save</strong> (Speichern) in Frequency response erstellt nur ein Bildschirmfoto.</p>
-</section>
+<section id="s31"><h2>Vertikale Skalen und Kurvenspeicher</h2><p>Tippen Sie auf die linke oder rechte senkrechte Skala eines rechteckigen Diagramms in Frequency response oder Antenna analysis. Die Einstellungen sind für beide Achsen unabhängig.</p><button class="shot"><img alt="Menü der manuellen und automatischen Skalengrenzen" height="320" loading="lazy" src="images/ua-0107-scale-live-fr0.png" width="480"><b>⤢</b></button><div class="table"><table><tr><th>Taste</th><th>Aktion</th></tr><tr><td>Default</td><td>Standardgrenzen</td></tr><tr><td>Auto Max / Auto Min</td><td>Ober- oder Untergrenze automatisch bestimmen</td></tr><tr><td>Auto Min Max</td><td>Beide Grenzen automatisch bestimmen</td></tr><tr><td>Set MIN / Set MAX</td><td>Numerische Unter- oder Obergrenze über das Ziffernfeld eingeben</td></tr><tr><td>Apply / Back</td><td>Übernehmen / Abbrechen</td></tr></table></div><p>Manuelle Werte werden für Antenna analysis und Frequency response getrennt in den Profilen auf der microSD-Karte gespeichert; die Einheit der Skala wird nicht gespeichert. Prüfen Sie nach einem Wechsel des Diagrammtyps die Grenzen oder wählen Sie Default. Beim Anzeigen von S2P-Dateien sind die Skaleneinstellungen vorübergehend und ändern weder das Profil noch die Datei.</p><p>Tippen Sie zum Vergleich von Messungen auf Memory und wählen Sie Store für die gewünschte Kurve. Vergleichen Sie bei gleichen Grenzen, gleicher Punktzahl und gleichem Diagrammtyp. Memory: ON/OFF blendet die Kurve ein oder aus; Clear Memory löscht sie. Ein BMP kann nicht als Messkurve geladen werden. S2P-Dateien werden separat unter Files geöffnet.</p></section>
 <section id="s32"><h1>Kapitel 5. Kabelmessungen</h1>
 <p><strong>Cable tools</strong> (Kabelwerkzeuge) bietet drei Messansichten.</p>
 <div class="table"><table>
@@ -425,10 +374,10 @@
 <p>• Nutzen Sie bei Kalibrierung und Messung dieselben Leitungen und Adapter. Die Bezugsebene liegt meist an deren Ende. Ein Wechsel führt zu Messfehlern.</p>
 <p>• Halten Sie SMA-Verbindungen sauber und fest. Verändern Sie den Aufbau zwischen Kalibrierung und Messung möglichst nicht.</p>
 <p>• Für S21 prüfen Sie die Anschlüsse CH0 und CH1 sowie die Gültigkeit der Hauptkalibrierung.</p>
-<div class="warn">Cable Analysis und TDR verwenden die Kabelkalibrierung statt C0. Fehlende oder ungültige Daten führen meist zu rotem CAL CA, gültige zu CAL OK. Cable Loss benötigt die vollständige Hauptkalibrierung. Das Kabelkalibrierpaar ermöglicht die automatische S11-Längenbestimmung und Umrechnung in dB/100 m. Eine Kabelwarnung hat Vorrang, auch wenn die Gesamtdämpfung in dB noch ablesbar ist. Prüfen Sie Modus und Status oben.</div>
+<div class="warn">Cable Analysis und TDR benötigen Cable OSL Adv. statt der Hauptkalibrierung OSL/SOLT. CAL CA kennzeichnet fehlende oder ungültige Daten. Für Dämpfungsmessungen mit S11 ist OSL oder SOLT erforderlich, für S21 SOLT. Eine erweiterte Kalibrierung wird zusätzlich nur für die automatische Längenmessung mit S11 benötigt.</div>
 </section>
 <section id="s34"><h2>Passende Kabelfunktion auswählen</h2>
-<button class="shot" data-shot="25"><img alt="Passende Kabelfunktion auswählen" height="320" loading="lazy" src="images/25.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="25"><img alt="Passende Kabelfunktion auswählen" height="320" loading="lazy" src="images/25.png" width="480"><b>⤢</b></button>
 <div class="table"><table>
 <tr><th>Aufgabe</th><th>Menü und Einstellungen</th></tr>
 <tr><td>Länge oder Verkürzungsfaktor</td><td><strong>Cable tools → Cable Analysis</strong> (Kabelwerkzeuge → Kabelanalyse). Wählen Sie die Messgröße und geben Sie den bekannten Wert der anderen Größe ein.</td></tr>
@@ -442,7 +391,7 @@
 </section>
 <section id="s35"><h2>Cable Analysis</h2>
 <p>Öffnen Sie <strong>Cable tools → Cable Analysis</strong> (Kabelwerkzeuge → Kabelanalyse).</p>
-<button class="shot" data-shot="26"><img alt="Cable Analysis" height="320" loading="lazy" src="images/26.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="26"><img alt="Cable Analysis" height="320" loading="lazy" src="images/26.png" width="480"><b>⤢</b></button>
 <div class="table"><table>
 <tr><th>Merkmal</th><th>Funktion</th></tr>
 <tr><td>Measure</td><td>Zwischen Kabellänge und Verkürzungsfaktor umschalten.</td></tr>
@@ -455,11 +404,11 @@
 <p>2. Geben Sie den VF ein oder wählen Sie den Kabeltyp aus der Liste. Zur VF-Messung geben Sie unter <strong>Known length</strong> (bekannte Länge) die tatsächliche Länge ein.</p>
 <p>3. Prüfen Sie die Kabelkalibrierung und verbinden Sie das Kabel mit CH0. Das Gerät erkennt Leerlauf oder Kurzschluss am fernen Ende automatisch.</p>
 <p>4. Tippen Sie auf <strong>Measure cable</strong> (Kabel messen) und warten Sie auf das Ende von Sweep und Berechnung.</p>
-<button class="shot" data-shot="27"><img alt="Cable Analysis" height="320" loading="lazy" src="images/27.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="27"><img alt="Cable Analysis" height="320" loading="lazy" src="images/27.png" width="480"><b>⤢</b></button>
 <p>Die große Anzeige zeigt die Länge (hier 16,05 m) oder den VF in Prozent. Daneben bezeichnet <strong>OPEN</strong> (Leerlauf) oder <strong>SHORT</strong> (Kurzschluss) den Abschluss. Darunter stehen VF, geschätzter Wellenwiderstand, einfache Laufzeit und Laufzeit für Hin- und Rückweg. Unten finden Sie Frequenzbereich, Punktzahl, Messdauer sowie <strong>Back</strong> (Zurück), <strong>Details</strong> (Einzelheiten) und <strong>Save</strong> (Speichern).</p>
 <h3>Vollständigen Bericht öffnen</h3>
 <p>Tippen Sie auf <strong>Details</strong> (Einzelheiten). Vergleichen Sie Länge und Laufzeit und prüfen Sie, ob der angezeigte Abschluss stimmt. <strong>Save</strong> (Speichern) speichert das Ergebnis auf der microSD-Karte.</p>
-<button class="shot" data-shot="28"><img alt="Cable Analysis" height="320" loading="lazy" src="images/28.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="28"><img alt="Cable Analysis" height="320" loading="lazy" src="images/28.png" width="480"><b>⤢</b></button>
 <p><strong>Details</strong> (Einzelheiten) zeigt zusätzliche Felder.</p>
 <div class="table"><table>
 <tr><th>Feld</th><th>Bedeutung</th></tr>
@@ -477,15 +426,15 @@
 </section>
 <section id="s36"><h2>Verkürzungsfaktor messen</h2>
 <p>Tippen Sie in <strong>Cable tools → Cable Analysis</strong> (Kabelwerkzeuge → Kabelanalyse) auf <strong>Measure</strong> (Messgröße), bis in der zweiten Zeile Velocity factor steht. Das rechte Feld wechselt von Velocity factor zu Known length.</p>
-<button class="shot" data-shot="29"><img alt="Verkürzungsfaktor messen" height="320" loading="lazy" src="images/29.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="29"><img alt="Verkürzungsfaktor messen" height="320" loading="lazy" src="images/29.png" width="480"><b>⤢</b></button>
 <p>Tippen Sie auf <strong>Known length</strong> (bekannte Länge) und geben Sie die physische Kabellänge ein, hier 16,045 m. Prüfen Sie den Wert und tippen Sie auf <strong>Measure cable</strong> (Kabel messen).</p>
-<button class="shot" data-shot="30"><img alt="Verkürzungsfaktor messen" height="320" loading="lazy" src="images/30.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="30"><img alt="Verkürzungsfaktor messen" height="320" loading="lazy" src="images/30.png" width="480"><b>⤢</b></button>
 <p>Das Ergebnis beträgt 82,0 %. Vergleichen Sie OPEN oder SHORT mit dem tatsächlichen Abschluss und prüfen Sie Laufzeit und geschätzten Wellenwiderstand unter <strong>Details</strong> (Einzelheiten).</p>
 <p>Zur Gegenprobe wählen Sie im Menü Cable length und geben 82,0 % als VF ein. Die gerundete Länge beträgt 16,05 m.</p>
 </section>
 <section id="s37"><h2>Cable TDR und Cable Loss</h2>
 <h3>Cable TDR</h3>
-<button class="shot" data-shot="31"><img alt="Cable TDR und Cable Loss" height="320" loading="lazy" src="images/31.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="31"><img alt="Cable TDR und Cable Loss" height="320" loading="lazy" src="images/31.png" width="480"><b>⤢</b></button>
 <p>Wählen Sie <strong>Cable tools</strong> (Kabelwerkzeuge) → <strong>Cable TDR</strong> (Kabelreflektometrie).</p>
 <div class="table"><table>
 <tr><th>Merkmal</th><th>Funktion</th></tr>
@@ -495,7 +444,7 @@
 <tr><td>Calibration</td><td>Kabelkalibrierung öffnen. Mindestens der untere und obere Bereich müssen gültig sein. Eine gültige UHF-Kalibrierung erweitert die Obergrenze auf etwa 900 MHz.</td></tr>
 <tr><td>Back</td><td>Zurück zu Cable tools.</td></tr>
 <tr><td>Plot</td><td>Einstellungen speichern und TDR öffnen. Übliche Vorgaben sind 20 m, VF = 69,5 % und Normal.</td></tr></table></div>
-<button class="shot" data-shot="32"><img alt="Cable TDR und Cable Loss" height="320" loading="lazy" src="images/32.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="32"><img alt="Cable TDR und Cable Loss" height="320" loading="lazy" src="images/32.png" width="480"><b>⤢</b></button>
 <p>TDR zeigt den normierten Reflexionsimpuls mit Vorzeichen von etwa −1 bis +1. Die Kurve stellt weder die Impedanz noch |S11| dar. Leerlauf ergibt meist eine positive, Kurzschluss eine negative Reflexion. Bei guter Anpassung ist die Endreflexion gering. Die horizontale Achse zeigt Meter.</p>
 <p>Oben stehen Fenster, tatsächliche obere Frequenz und VF. Ein Stern hinter der Frequenz weist auf eine Bandbreitenbegrenzung wegen fehlender oder ungültiger UHF-Kalibrierung hin. Die FFT nutzt die Kabelkalibrierung und positive harmonische Frequenzen. Der Gleichanteil wird nicht direkt gemessen. Aus dem Vorzeichen allein lässt sich die Schadenart nicht bestimmen.</p>
 <p>Unten befinden sich <strong>Back</strong> (Zurück), <strong>Zoom</strong> (Vergrößerung), <strong>Save</strong> (Speichern) und <strong>Memory</strong> (Kurvenspeicher).</p>
@@ -512,13 +461,13 @@
 <h3>Eine Reflexion wiederfinden</h3>
 <p>1. Im Beispiel steht M2 auf 15,78 m. M1 liegt bei 10,00 m mit fast verschwindender Amplitude. Tippen Sie auf die Spitze und justieren Sie M1 mit dem Wippschalter.</p>
 <p>2. Prüfen Sie benachbarte Punkte mit <strong>Zoom</strong> (Vergrößerung). Die Vergrößerung fügt keine Messpunkte hinzu.</p>
-<button class="shot" data-shot="33"><img alt="TDR-Fenster, Bereich und Vergleich" height="320" loading="lazy" src="images/33.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="33"><img alt="TDR-Fenster, Bereich und Vergleich" height="320" loading="lazy" src="images/33.png" width="480"><b>⤢</b></button>
 <p>3. Öffnen Sie <strong>Memory</strong> (Kurvenspeicher) und tippen Sie unter S11 Impulse auf <strong>Store</strong> (Speichern). Kehren Sie zurück, ändern Sie den Abschluss am fernen Ende und vergleichen Sie die Impulse bei gleichem Bereich, VF und Fenster.</p>
 <div class="warn">M2 markiert die stärkste Reflexion. Liegt die verursachende Verbindungsstelle vor dem Kabelende, ist der M2-Abstand kürzer als das Kabel.</div>
 </section>
 <section id="s39"><h2>Cable Loss</h2>
 <p>Öffnen Sie <strong>Cable tools → Cable Loss</strong> (Kabelwerkzeuge → Kabeldämpfung).</p>
-<button class="shot" data-shot="34"><img alt="Cable Loss" height="320" loading="lazy" src="images/34.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="34"><img alt="Cable Loss" height="320" loading="lazy" src="images/34.png" width="480"><b>⤢</b></button>
 <div class="table"><table>
 <tr><th>Merkmal</th><th>Funktion</th></tr>
 <tr><td><strong>Frequency range</strong> (Frequenzbereich)</td><td>Start- und Stoppfrequenz für S11 oder S21 einstellen.</td></tr>
@@ -536,21 +485,21 @@
 <section id="s40"><h2>Kabellänge für die Normierung der Dämpfung</h2>
 <p>Öffnen Sie in Cable Loss die Option <strong>Cable length</strong> (Kabellänge). <strong>Length mode</strong> (Längenmodus) bestimmt das bearbeitbare Feld. Gesperrte Felder erscheinen grau.</p>
 <h3>Manual (manuelle Eingabe)</h3>
-<button class="shot" data-shot="35"><img alt="Kabellänge für die Normierung der Dämpfung" height="320" loading="lazy" src="images/35.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="35"><img alt="Kabellänge für die Normierung der Dämpfung" height="320" loading="lazy" src="images/35.png" width="480"><b>⤢</b></button>
 <p>Geben Sie die bekannte Länge unter <strong>Cable length</strong> (Kabellänge) in Metern ein, hier 16,045 m. Dieser Wert dient zur Normierung. Das inaktive VF-Feld hat keinen Einfluss.</p>
 <h3>Auto (automatische Bestimmung)</h3>
-<button class="shot" data-shot="36"><img alt="Kabellänge für die Normierung der Dämpfung" height="320" loading="lazy" src="images/36.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="36"><img alt="Kabellänge für die Normierung der Dämpfung" height="320" loading="lazy" src="images/36.png" width="480"><b>⤢</b></button>
 <p>Geben Sie unter <strong>Velocity factor</strong> (Verkürzungsfaktor) den VF ein, hier 82,0 %. Vor der Messung ist Not set im inaktiven Längenfeld normal. Tippen Sie auf <strong>Back</strong> (Zurück) und <strong>Plot</strong> (Diagramm). Prüfen Sie links unten die geschätzte Länge.</p>
 <p>• Not set zeigt nur die Gesamtdämpfung in dB ohne Umrechnung in dB/100 m.</p>
 <p>• Manual verwendet für dB/100 m die eingegebene Länge.</p>
 <p>• Auto schätzt die Länge bei S11 aus dem Kabelkalibrierpaar, bei S21 aus der S21-Phasensteigung und VF. Das Ergebnis steht bei <strong>Est. length</strong> (geschätzte Länge). Ohne das Kalibrierpaar entfallen die automatische S11-Länge und die davon abhängigen dB/100 m. Bei gültiger Hauptkalibrierung bleibt die Gesamtdämpfung in dB eventuell verfügbar.</p>
-<button class="shot" data-shot="37"><img alt="Kabellänge für die Normierung der Dämpfung" height="320" loading="lazy" src="images/37.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="37"><img alt="Kabellänge für die Normierung der Dämpfung" height="320" loading="lazy" src="images/37.png" width="480"><b>⤢</b></button>
 <p>Das Diagramm zeigt die Dämpfung in dB über der Frequenz, bei bekannter Länge rechts zusätzlich dB/100 m. Rechts unten steht die Dämpfung bei M1, links unten je nach Modus die eingegebene oder geschätzte Länge, Phasengrenze und Kalibrierinformation. Unten befinden sich <strong>Back</strong> (Zurück), <strong>Zoom</strong> (Vergrößerung), <strong>Save</strong> (Speichern) und <strong>Memory</strong> (Kurvenspeicher). S21 misst die Einfügedämpfung direkt. S11 eignet sich, wenn nur ein Kabelende zugänglich ist.</p>
-<div class="warn">Die Kurve erfordert eine vollständige Hauptkalibrierung im Diagrammbereich. Bei fehlendem oder ungültigem Kabelkalibrierpaar hat die rote Anzeige CAL CA Vorrang. Die Gesamtdämpfung ist eventuell bei S11 mit Manual oder Not set sowie in allen drei S21-Längenmodi verfügbar. Automatische S11-Länge und zugehörige Normierung entfallen. Öffnen Sie nach Änderungen auf der Karte den Modus erneut oder tippen Sie auf <strong>Plot</strong> (Diagramm), um Status und Länge zu prüfen.</div>
-</section>
+<div class="warn">Für das Dämpfungsdiagramm ist OSL oder SOLT bei S11 und SOLT bei S21 über den gesamten Diagrammbereich erforderlich. Für die automatische Längenmessung mit S11 ist Cable OSL Adv. erforderlich; ohne diese Kalibrierung ist die automatische Länge nicht verfügbar, und die Warnung CAL CA kann erscheinen. Die Anzeige Length: Adv. CAL bestätigt, dass die erweiterte Kalibrierung verwendet wird. Bei manueller oder nicht angegebener Länge sowie bei S21 ist die erweiterte Kabelkalibrierung nicht erforderlich.</div>
+<p>Die Anzeige Length: Adv. CAL bedeutet, dass zur Längenbestimmung mit S11 die erweiterte Kabelkalibrierung verwendet wurde. Bei manueller Längeneingabe ist sie nicht erforderlich.</p></section>
 <section id="s41"><h2>Durchgangsdämpfung mit S21 prüfen</h2>
 <p>Wählen Sie unter <strong>Method</strong> (Verfahren) die Option S21 Transmission. Behalten Sie die bisherigen Frequenzgrenzen und VF = 82,0 % bei und wählen Sie zum Vergleich Auto.</p>
-<button class="shot" data-shot="38"><img alt="Durchgangsdämpfung mit S21 prüfen" height="320" loading="lazy" src="images/38.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="38"><img alt="Durchgangsdämpfung mit S21 prüfen" height="320" loading="lazy" src="images/38.png" width="480"><b>⤢</b></button>
 <p>Die S11- und S21-Diagramme verwenden dasselbe Kabelmodell mit gleicher Dämpfung. Bei S11 durchläuft das Signal das Kabel zweimal. Breeze berücksichtigt dies bereits. Teilen Sie das S11-Ergebnis nicht nochmals durch zwei.</p>
 <div class="table"><table>
 <tr><th>Feld</th><th>Ergebnis prüfen</th></tr>
@@ -560,41 +509,18 @@
 <tr><td>dB/100 m</td><td>2,50 × 100 / 16,045 ≈ 15,58 dB/100 m. Längenfehler beeinflussen die normierte Dämpfung.</td></tr></table></div>
 <h3>Abweichungen zwischen S11 und S21</h3>
 <p>Prüfen Sie Bereich, M1, Kalibrierstatus und Längenmodus. Vergleichen Sie zuerst die Gesamtdämpfung in dB. Stimmt diese überein, aber dB/100 m weicht ab, geben Sie für beide Verfahren dieselbe bekannte Länge von Hand ein.</p>
-</section>
-<section id="s42"><h2>Kabelkalibrierung</h2>
-<p>Cable Analysis und TDR verwenden denselben Dateisatz. Auch automatische S11-Länge und Umrechnung in dB/100 m greifen darauf zu. Die Dateien liegen unabhängig von C0 auf der microSD-Karte.</p>
-<p>Tippen Sie in Cable Analysis oder Cable TDR auf <strong>Calibration</strong> (Kalibrierung).</p>
-<h3>Ablauf der Kabelkalibrierung</h3>
-<button class="shot" data-shot="39"><img alt="Kabelkalibrierung" height="320" loading="lazy" src="images/39.png" width="480"/><b>⤢</b></button>
-<p><strong>Open</strong> (Leerlauf) und <strong>Short</strong> (Kurzschluss) sind abgeschlossen. Gelb markiert <strong>Load</strong> (Abschluss) als nächsten Schritt. Wechseln Sie den Standard, tippen Sie auf die zugehörige Taste und warten Sie den Sweep ab.</p>
-<p>Führen Sie nach Load die Schritte <strong>Isoln</strong> (Isolation) und <strong>Thru</strong> (Durchgang) durch. Prüfen Sie vor <strong>Done</strong> (Fertig) alle fünf Tasten. Die nächste Abbildung zeigt den Assistenten kurz vor dem Abschluss.</p>
-<h3>Gespeicherte Kalibrierung prüfen</h3>
-<p>1. Kehren Sie ins Kabelmenü zurück und prüfen Sie die obere Anzeige. Ein rotes CAL CA während der laufenden Kalibrierung allein ist kein Fehler.</p>
-<p>2. Bleibt CAL CA nach Abschluss bestehen, prüfen Sie Karte und Dateien in /CalibrationAdv/. Öffnen Sie den Modus erneut.</p>
-<p>3. Funktioniert die Längenmessung, fehlt aber die Korrektur im Dämpfungsdiagramm, prüfen Sie die SOLT-Hauptkalibrierung für diesen Bereich.</p>
-<div class="warn">Das Laden von C0 ändert die Hauptkalibrierung. Stellen Sie fehlende Kabelkalibrierdateien aus einer aktuellen Sicherung wieder her oder wiederholen Sie die Kabelkalibrierung.</div>
-<button class="shot" data-shot="40"><img alt="Kabelkalibrierung" height="320" loading="lazy" src="images/40.png" width="480"/><b>⤢</b></button>
-<p>Führen Sie Open, Short, Load, Isoln und Thru in dieser Reihenfolge aus. Nach jeder Messung wird die Taste grün. <strong>Done</strong> (Fertig) ist erst nach allen fünf Schritten verfügbar. Schließen Sie wie bei der SOLT-Hauptkalibrierung Leerlauf, Kurzschluss und Abschlusswiderstand an der CH0-Bezugsebene an. Beachten Sie für Isolation und Durchgang die Hinweise zu beiden Ports.</p>
-<p>Pro Schritt misst das Gerät drei Bereiche mit je 401 Punkten (LOW, HIGH und UHF). Stellen Sie vorher unter <strong>Settings → Sweep</strong> (Einstellungen → Frequenzdurchlauf) die globale Leistung und Bandbreite ein. Halten Sie Leitungen und Standards ruhig. Wechseln Sie den Standard erst nach allen drei Bereichen.</p>
-<h3>Breeze speichert drei Dateien</h3>
-<p>• /CalibrationAdv/CABLOW.CAL — unterer Bereich, 50 kHz bis 5 MHz.</p>
-<p>• /CalibrationAdv/CABHIGH.CAL — oberer Bereich, 4–250 MHz.</p>
-<p>• /CalibrationAdv/CABUHF.CAL — UHF, 200–900 MHz.</p>
-<p>Diese Dateien bilden einen Satz. Bewahren Sie ihn getrennt von der Hauptkalibrierung auf. Cable Analysis benötigt gültige LOW/HIGH-Daten. Die Dämpfungskurve erfordert die vollständige Hauptkalibrierung, die automatische S11-Länge zusätzlich LOW/HIGH. UHF dient vor allem dem TDR. Fehlende oder ungültige UHF-Daten allein lösen in Cable Analysis oder Cable Loss keinen Kalibrierfehler aus, begrenzen aber die obere TDR-Frequenz.</p>
-<p>Nach dem Speichern zeigen Cable Analysis und TDR die gültige Kalibrierung an. Scheitert eine neue Kalibrierung oder wird sie abgebrochen, bleibt bei intaktem Dateisystem die bisherige gültige erhalten. Prüfen Sie das Ergebnis an einem Kabel bekannter Länge und mit bekanntem VF.</p>
-<div class="warn">Ohne gültige UHF-Kalibrierung begrenzt das Gerät TDR normalerweise auf 250 MHz und markiert die Frequenz. Für etwa 900 MHz sind gültige UHF-Daten und passende VF- und Entfernungseinstellungen nötig. Die Kabelkalibrierung verändert weder C0 noch die aktive Hauptkalibrierung.</div>
-<p>Wiederholen Sie die Kabelkalibrierung bei Wechsel von Messleitungen, Adaptern, Bezugsebene oder Kabeltyp sowie bei erheblich veränderten Betriebsbedingungen. Prüfen Sie nach Firmware-Updates und Kartenwechseln die Dateien in /CalibrationAdv/ auf Vollständigkeit und Gültigkeit.</p>
-</section>
+<p>Save im Diagramm Cable Loss S21 bietet BMP oder S2P an. S2P enthält bei Bedarf zusätzlich Metadaten zur Kabellänge, zum Längenmodus und zum VF. Für Cable Loss S11 steht BMP zur Verfügung.</p></section>
+<section id="s42"><h2>Kabelkalibrierung</h2><p>Öffnen Sie für Cable Analysis und Cable TDR das Menü Calibration → Cable OSL Adv. Dies ist ein gemeinsames erweitertes Einportverfahren: drei Frequenzbereiche mit jeweils drei OSL-Standards. CH1 wird nicht verwendet.</p><button class="shot"><img alt="Erweiterte Kabel-OSL-Kalibrierung" height="320" loading="lazy" src="images/ua-0107-cable-calibration-mid.png" width="480"><b>⤢</b></button><p>1. Schließen Sie den OPEN-Standard an CH0 in der Kalibrierebene an und tippen Sie auf Open. Warten Sie, bis die Sweeps abgeschlossen sind.</p><p>2. Wiederholen Sie den Vorgang für Short und Load (50 Ω). Isoln und Thru sind nicht erforderlich; Done speichert den Kalibriersatz unter /CalibrationAdv/ auf der microSD-Karte.</p><p>3. Prüfen Sie nach der Rückkehr die Anzeige CAL OK. CAL CA kennzeichnet fehlende oder ungültige Daten. Wiederholen Sie das Verfahren, wenn sich der Messaufbau oder kalibrierungsrelevante Einstellungen ändern.</p><p>Bei Cable Loss wird je nach gewählter Methode die Hauptkalibrierung OSL oder SOLT geöffnet. Die erweiterte Kabelkorrektur wird zusätzlich nur zur automatischen Längenbestimmung mit S11 benötigt.</p></section>
 <section id="s43"><h1>Kapitel 6. Induktivität und Kapazität messen</h1>
-<p>LC Meter bestimmt Induktivität und Kapazität aus S11 an CH0. Angezeigt werden Ersatzwert, Eigenresonanzfrequenz (SRF) und ein Diagramm für Q oder |Z|. Die eigene LC-Kalibrierung und die Leerlauf-/Kurzschlusskompensation sind unabhängig von C0 und der Kabelkalibrierung.</p>
+<p>Das LC-Messgerät misst Induktivität und Kapazität über S11 an CH0. Das Gerät zeigt den Ersatzwert, die Eigenresonanzfrequenz (SRF) und ein Diagramm für Q oder |Z| an. Verwendet werden eine separate LC-Kalibrierung und die Kompensation des offenen und kurzgeschlossenen Adapters. Sie sind unabhängig von der Haupt- und Kabelkalibrierung.</p>
 </section>
 <section id="s44"><h2>Kalibrierung und Adapterkompensation</h2>
-<h3>LC-Kalibrierung</h3>
+<h3>LC OSL Adv.</h3>
 <p>Öffnen Sie <strong>LC Meter</strong> (LC-Messgerät) im Startmenü. Kalibrieren Sie vor dem ersten Einsatz und nach jedem Adapterwechsel.</p>
 <p>1. Prüfen Sie, ob die microSD-Karte eingelegt ist. Ohne Karte lässt sich die LC-Kalibrierung weder abschließen noch speichern.</p>
 <p>2. Schließen Sie den Adapter an CH0 an und lassen Sie die Kontakte offen.</p>
-<p>3. Tippen Sie unten in der Messansicht auf <strong>Calibration →</strong>. Prüfen Sie globale Leistung und Bandbreite. Tippen Sie auf <strong>Open</strong> (Leerlauf) und warten Sie, bis die Taste grün ist.</p>
-<p>4. Schließen Sie den Kurzschlussstandard an. Tippen Sie auf <strong>Short</strong> (Kurzschluss) und warten Sie auf Grün. Wiederholen Sie dies mit dem 50-Ω-Abschluss und <strong>Load</strong> (Abschluss).</p>
+<p>3. Tippen Sie unten auf dem Hauptmessbildschirm auf <strong>Calibration →</strong> (Kalibrierung →). Stellen Sie die passende globale Ausgangsleistung und Bandbreite ein, tippen Sie auf <strong>Open</strong> (Offen) und warten Sie, bis der abgeschlossene Schritt in der Farbe des Farbschemas markiert ist.</p>
+<p>4. Schließen Sie den Kurzschlussstandard an. Tippen Sie auf <strong>Short</strong> (Kurzschluss) und warten Sie, bis der abgeschlossene Schritt in der Farbe des Farbschemas markiert ist. Wiederholen Sie den Vorgang mit einer 50-Ω-Last und der Schaltfläche <strong>Load</strong> (Last).</p>
 <p>5. Tippen Sie nach den drei Messungen auf <strong>Done</strong> (Fertig). Breeze speichert LCLOW.CAL, LCHIGH.CAL, LCUHF.CAL und LCSRF.CAL in /CalibrationAdv/. Die Dateien für unteren und oberen Bereich, UHF und SRF-Suche bilden einen Satz.</p>
 <div class="warn">Für LC genügen Open, Short und Load. Isolation und Durchgang entfallen. Die Bezugsebene liegt am Adapteranschluss. Entfernen Sie den Prüfling vor der Kalibrierung. Nach Abschluss erscheint der Status oben.</div>
 <h3>Leerlauf und Kurzschluss am Adapter kompensieren</h3>
@@ -606,16 +532,16 @@
 </section>
 <section id="s45"><h2>Adapterkompensation prüfen</h2>
 <p>Prüfen Sie Leerlauf und Kurzschluss ohne Bauteil. Achten Sie auf die Beschriftung über der großen Zahl. Residual bezeichnet den verbleibenden Restwert nach der Korrektur.</p>
-<button class="shot" data-shot="41"><img alt="Adapterkompensation prüfen" height="320" loading="lazy" src="images/41.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="41"><img alt="Adapterkompensation prüfen" height="320" loading="lazy" src="images/41.png" width="480"><b>⤢</b></button>
 <p>Bei offenen Kontakten beträgt <strong>OPEN residual</strong> (Restwert bei Leerlauf) im Beispiel −0,08 pF. Ein kleiner negativer Restwert nahe null ist möglich. Er ist keine Kapazitätsmessung an einem angeschlossenen Kondensator.</p>
-<button class="shot" data-shot="42"><img alt="Adapterkompensation prüfen" height="320" loading="lazy" src="images/42.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="42"><img alt="Adapterkompensation prüfen" height="320" loading="lazy" src="images/42.png" width="480"><b>⤢</b></button>
 <p>Bei kurzgeschlossenen Kontakten beträgt <strong>SHORT residual</strong> (Restwert bei Kurzschluss) 0,35 nH. Entfernen Sie die Brücke vor dem Einsetzen des Bauteils.</p>
 <p>Wiederholen Sie beide Prüfungen mehrmals. Bei deutlichen Schwankungen prüfen Sie zuerst den mechanischen Kontakt. Die Beispielwerte sind keine Toleranzgrenzen des Adapters.</p>
 <div class="warn">Entfernen Sie das Bauteil vor der Kompensation. Kleine Kondensatoren oder Spulen können wegen ihres Aussehens oder ihrer Impedanz mit Leerlauf oder Kurzschluss verwechselt werden. Behalten Sie Adapter und Prüfspitzen bei. Wiederholen Sie OSL und Kompensation bei geänderter Geometrie, Leitungslänge oder Kontaktierung.</div>
 </section>
 <section id="s46"><h2>Messansicht</h2>
 <p><strong>LC Meter</strong> (LC-Messgerät) im Startmenü startet die Messung direkt. Das Gerät erkennt Spule oder Kondensator und wählt die niedrigste geeignete Messfrequenz.</p>
-<button class="shot" data-shot="43"><img alt="Messansicht" height="320" loading="lazy" src="images/43.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="43"><img alt="Messansicht" height="320" loading="lazy" src="images/43.png" width="480"><b>⤢</b></button>
 <h3>Anzeigen und Bedienelemente</h3>
 <div class="table"><table>
 <tr><th>Merkmal</th><th>Beschreibung</th></tr>
@@ -642,7 +568,7 @@
 </section>
 <section id="s48"><h2>Spulen – Induktivität, Güte und SRF vergleichen</h2>
 <p>Die Hauptansicht zeigt 9,52 µH bei 863,854 kHz und eine Eigenresonanzfrequenz von 31,855 MHz. Öffnen Sie <strong>Plot Q</strong> (Güte anzeigen).</p>
-<button class="shot" data-shot="44"><img alt="Spulen – Induktivität, Güte und SRF vergleichen" height="320" loading="lazy" src="images/44.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="44"><img alt="Spulen – Induktivität, Güte und SRF vergleichen" height="320" loading="lazy" src="images/44.png" width="480"><b>⤢</b></button>
 <div class="table"><table>
 <tr><th>Anzeige</th><th>Auswertung</th></tr>
 <tr><td>Marker</td><td>M1 steht auf 3,812 MHz. Die Güte beträgt hier 34,8.</td></tr>
@@ -654,9 +580,9 @@
 <p>3. Vergleichen Sie Spulen anhand von Q bei gleicher Betriebsfrequenz, der Frequenz des Maximums und Q max. <strong>Save</strong> (Speichern) speichert das Diagramm.</p>
 </section>
 <section id="s49"><h2>Kondensatoren – von der Kapazität zum Minimum von |Z|</h2>
-<button class="shot" data-shot="45"><img alt="Kondensatoren – von der Kapazität zum Minimum von |Z|" height="320" loading="lazy" src="images/45.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="45"><img alt="Kondensatoren – von der Kapazität zum Minimum von |Z|" height="320" loading="lazy" src="images/45.png" width="480"><b>⤢</b></button>
 <p>Die Hauptansicht zeigt 68,96 nF. Frequency nennt die Frequenz der Kapazitätsbestimmung. SRF ist eine separate Schätzung der Eigenresonanz. Öffnen Sie die Kurve mit <strong>Plot |Z|</strong> (Impedanzbetrag anzeigen).</p>
-<button class="shot" data-shot="46"><img alt="Kondensatoren – von der Kapazität zum Minimum von |Z|" height="320" loading="lazy" src="images/46.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="46"><img alt="Kondensatoren – von der Kapazität zum Minimum von |Z|" height="320" loading="lazy" src="images/46.png" width="480"><b>⤢</b></button>
 <p>M1 zeigt 2,262 Ω bei 1,006 MHz. M2 markiert den kleinsten dargestellten Wert von |Z|. Die Skala ist logarithmisch.</p>
 <p>Beide Ansichten zeigen getrennte Messläufe derselben Nennkapazität. 68,96 und 68,95 nF unterscheiden sich in der letzten Stelle. Auch die M2-Frequenz kann von der SRF-Schätzung der Hauptansicht abweichen. Wiederholen Sie den Sweep mit <strong>Redraw</strong> (Neu messen), ohne die Kontakte zu bewegen.</p>
 <div class="table"><table>
@@ -685,60 +611,12 @@
 </section>
 <section id="s51"><h1>Kapitel 7. Kalibrierung, Einstellungen und Dateien</h1>
 </section>
-<section id="s52"><h2>Hauptkalibrierung</h2>
-<p>Öffnen Sie <strong>Calibration</strong> (Kalibrierung) in einem Modus mit S11/S21-Hauptkalibrierung. Diese gilt für Antennenmessungen, Frequenzgang und Kabeldämpfung. Die gesonderten Kabel- und LC-Kalibrierungen werden separat gespeichert und im jeweiligen Modus automatisch geladen.</p>
-<h3>Kalibriermenü</h3>
-<p>Öffnen Sie im Messmenü <strong>Calibration</strong> (Kalibrierung).</p>
-<button class="shot" data-shot="47"><img alt="Hauptkalibrierung" height="320" loading="lazy" src="images/47.png" width="480"/><b>⤢</b></button>
-<div class="table"><table>
-<tr><th>Merkmal</th><th>Funktion</th></tr>
-<tr><td>Calibrate (oben links)</td><td>Geführte SOLT-Kalibrierung starten.</td></tr>
-<tr><td>Save (oben rechts)</td><td>Speichern in C0 oder auf der SD-Karte.</td></tr>
-<tr><td>Reset (unten links)</td><td>Aktive Korrektur im RAM löschen. C0 und Kalibrierdateien auf der SD-Karte bleiben erhalten.</td></tr>
-<tr><td>Aktuelle Kalibrierung (unten rechts)</td><td>Quelle, Punktzahl, Start- und Stoppfrequenz. Zur Dateiauswahl antippen. Ohne gültige Kalibrierung erscheint ein entsprechender Hinweis.</td></tr>
-<tr><td><strong>Back</strong> (Zurück)</td><td>Zum vorherigen Menü zurückkehren.</td></tr></table></div>
-<div class="warn">Beide Felder sind Tasten. Links oben starten Sie eine neue Kalibrierung, rechts unten laden Sie eine vorhandene. Prüfen Sie vorher Frequenzgrenzen, globale Ausgangsleistung, Bandbreite und Kalibrierpunktzahl.</div>
-</section>
-<section id="s53"><h2>Kalibriervorgang</h2>
-<p>Der Breeze-Assistent benötigt alle fünf Messungen.</p>
-<p>1. <strong>Open</strong> (Leerlauf). Verbinden Sie den Leerlaufstandard OPEN mit der CH0-Bezugsebene. Tippen Sie auf <strong>Open</strong> (Leerlauf) und warten Sie auf Grün.</p>
-<p>2. <strong>Short</strong> (Kurzschluss). Setzen Sie den Kurzschlussstandard SHORT ein. Tippen Sie auf <strong>Short</strong> (Kurzschluss) und warten Sie auf Grün.</p>
-<p>3. <strong>Load</strong> (Abschluss). Schließen Sie den 50-Ω-Standard LOAD an. Tippen Sie auf <strong>Load</strong> (Abschluss) und warten Sie auf Grün.</p>
-<p>4. Isolation. Beschalten Sie CH0 und CH1 nach Anweisung. Tippen Sie auf <strong>Isoln</strong> (Isolation) und warten Sie auf Grün.</p>
-<p>5. Durchgang. Verbinden Sie die Bezugsebenen von CH0 und CH1 direkt. Tippen Sie auf <strong>Thru</strong> (Durchgang) und warten Sie auf Grün.</p>
-<p>6. Tippen Sie nach allen fünf Schritten auf <strong>Done</strong> (Fertig). Wählen Sie <strong>Save → C0</strong> (Speichern → C0) oder <strong>Save to SD CARD</strong> (Auf SD-Karte speichern).</p>
-<p>Pro Standard läuft ein Sweep. Warten Sie vor jedem Wechsel dessen Ende ab. Ändern Sie während der Messung weder die USB-Verbindung noch die Lage der Leitungen und lassen Sie die Karte eingelegt. Breeze akzeptiert keine abgebrochene Kalibrierung. Beginnen Sie neu oder ergänzen Sie die fehlenden Schritte, falls der Fortschritt noch angezeigt wird.</p>
-<div class="warn">Alle Breeze-Modi mit S11/S21-Hauptkalibrierung benötigen auch für S11 allein alle fünf Schritte einschließlich Isolation und Durchgang. Die klassische Einportkalibrierung Open/Short/Load ergibt in Breeze kein CAL OK. Verwenden Sie für reine Einportkalibrierung <strong>Profi</strong>. Breeze prüft weiterhin Vollständigkeit und Frequenzabdeckung. Bei gleichem Bereich, gleicher Punktzahl und Leistung können <strong>Profi</strong> und Breeze eine vollständige Kalibrierung gemeinsam nutzen.</div>
-<p>Der Assistent übernimmt die Grenzen des aktiven Modus und vorübergehend die Punktzahl aus <strong>Settings → Sweep</strong> (Einstellungen → Frequenzdurchlauf) → Sweep Points. Ausgangsleistung und Bandbreite gelten global. Bereich, Punktzahl und Leistung sollten der Messung entsprechen. Änderungen am Sweep bei unverändertem Kalibrierraster können CAL INT auslösen.</p>
-</section>
-<section id="s54"><h2>Speichern und Laden</h2>
-<p><strong>Done</strong> (Fertig) öffnet <strong>Save</strong> (Speichern). C0 ist der einzige interne Kalibrierplatz in Breeze. Für mehrere Kalibrierungen wählen Sie <strong>Save to SD CARD</strong> (Auf SD-Karte speichern) und getrennte .cal-Dateien.</p>
-<p>• C0 bleibt im internen Flash nach dem Neustart erhalten. Speichern überschreibt den bisherigen Inhalt. Sichern Sie wichtige Kalibrierungen vor Firmware-Updates auf SD.</p>
-<p>• NanoVNA-kompatible .cal-Dateien liegen in /Calibration/. Geben Sie auf Aufforderung den Namen ein. Die Endung lautet .cal.</p>
-<p>• Zum Laden öffnen Sie im Messmodus <strong>Calibration</strong> (Kalibrierung) und tippen rechts unten auf die aktuelle Quelle.</p>
-</section>
-<section id="s55"><h2>Hauptkalibrierung auswählen und prüfen</h2>
-<button class="shot" data-shot="48"><img alt="Hauptkalibrierung auswählen und prüfen" height="320" loading="lazy" src="images/48.png" width="480"/><b>⤢</b></button>
-<p>Rechts unten in <strong>Calibration</strong> (Kalibrierung) steht die aktuelle Quelle, hier HF.CAL mit 401 Punkten von 1 bis 30 MHz. Antippen öffnet die Liste verfügbarer Quellen.</p>
-<h3>Warum erscheint CAL INT gelb?</h3>
-<p>Angenommen, Sie laden eine andere vollständige Kalibrierung von 100 kHz bis 100 MHz. Die Leistung ist unverändert, die Korrektur aktiv.</p>
-<div class="table"><table>
-<tr><th>Parameter</th><th>Kalibrierung</th><th>Messung</th></tr>
-<tr><td><strong>Start</strong></td><td>100 kHz</td><td>1 MHz</td></tr>
-<tr><td><strong>Stop</strong> (Ende)</td><td>100 MHz</td><td>10 MHz</td></tr>
-<tr><td><strong>Sweep Points</strong> (Messpunkte)</td><td>401</td><td>401</td></tr>
-<tr><td>Frequenzschritt</td><td>249,75 kHz</td><td>22,5 kHz</td></tr></table></div>
-<p>Zwischen 401 Punkten liegen 400 Intervalle. Für die neuen Frequenzen interpoliert das Gerät die Korrekturkoeffizienten aus dem gespeicherten Raster. Ein dichteres Messraster liefert keine zusätzlichen Messungen der Kalibrierstandards.</p>
-<p>Bei gültigen SOLT-Daten, aktiver Korrektur und gleicher Leistung erscheint CAL INT, wenn Start- oder Stoppfrequenz oder Punktzahl abweichen oder die Interpolationskennung gesetzt bleibt. Außerhalb des kalibrierten Bereichs erscheint CAL OFF, bei abweichender Leistung innerhalb des Bereichs CAL PWR.</p>
-<p>CAL INT allein erlaubt keine prozentuale Fehlerangabe. Messen Sie zur Beurteilung eine stabile Referenz und wiederholen Sie die Messung nach einer SOLT-Kalibrierung von 1 bis 10 MHz mit 401 Punkten. Vergleichen Sie bei denselben Frequenzen und unveränderter Verkabelung.</p>
-<button class="shot" data-shot="49"><img alt="Hauptkalibrierung auswählen und prüfen" height="320" loading="lazy" src="images/49.png" width="480"/><b>⤢</b></button>
-<p>Die Liste enthält C0 und die Hauptkalibrierungen der SD-Karte. <strong>Prev</strong> (Zurückblättern) und <strong>Next</strong> (Weiter) blättern, <strong>Back</strong> (Zurück) schließt die Liste. Die abgebildeten Namen sind Beispiele. Maßgeblich sind die .cal-Dateien in /Calibration/. Beschädigte oder inkompatible Dateien können als ungültige oder unlesbare Speicherplätze erscheinen. Kabel- und LC-Modi laden ihre Dateien automatisch aus /CalibrationAdv/. Diese erscheinen hier nicht.</p>
-<div class="warn">Nach <strong>Done</strong> (Fertig) bleibt die Kalibrierung für die laufende Sitzung aktiv. Ohne Speichern in C0 oder auf SD geht sie beim Neustart verloren.</div>
-<p>Frequency response, Antenna SWR, Multi Band SWR, Antenna analysis und Cable Loss nutzen dieselbe Hauptkalibrierung, sofern die jeweiligen Voraussetzungen erfüllt sind. Jedes Profil speichert Bereich, Diagramm und letzte Kalibrierquelle. Prüfen Sie bei CAL OFF oder CAL INT nach einem Moduswechsel Bereich, Leistung und Quelle.</p>
-<p>Eine Leistungsänderung führt zu CAL PWR. Auch geänderte Leitungen, Adapter oder Bezugsebenen verursachen Fehler. Stellen Sie Leistung und Bandbreite unter <strong>Settings → Sweep</strong> (Einstellungen → Frequenzdurchlauf) ein und wiederholen Sie alle fünf Schritte am tatsächlichen Messaufbau.</p>
-</section>
+<section id="s52"><h2>Hauptkalibrierung</h2><p>Die Hauptkalibrierung erfolgt über Calibration im Modusmenü. Die Überschrift OSL oder SOLT zeigt den erforderlichen Typ an. OSL korrigiert S11; SOLT korrigiert zusätzlich S21. Eine gültige SOLT-Kalibrierung ist auch für S11 geeignet.</p><button class="shot"><img alt="OSL-Menü" height="320" loading="lazy" src="images/ua-0107-calibration-1.png" width="480"><b>⤢</b></button><button class="shot"><img alt="SOLT-Menü" height="320" loading="lazy" src="images/ua-0107-calibration-0.png" width="480"><b>⤢</b></button><div class="table"><table><tr><th>Taste</th><th>Funktion</th></tr><tr><td>Calibrate</td><td>Verfahren des erforderlichen Typs starten</td></tr><tr><td>Save</td><td>Aktuelle Daten in C0–C6 oder einer Datei mit eigenem Namen speichern</td></tr><tr><td>Reset</td><td>Aktuelle Korrektur im RAM deaktivieren bzw. löschen. Die Dateien bleiben erhalten.</td></tr><tr><td>Aktuelle Quelle</td><td>Vorhandene Kalibrierung auswählen und laden</td></tr><tr><td>Back</td><td>Zum Modus zurückkehren</td></tr></table></div><p>Prüfen Sie vor der Kalibrierung die Grenzen, Leistung, Bandbreite und Punktzahl.</p></section>
+<section id="s53"><h2>Kalibriervorgang</h2><p>Messen Sie für OSL an CH0 nacheinander Open (Offen), Short (Kurzschluss) und Load (50 Ω). Führen Sie für SOLT nach diesen drei Schritten zusätzlich Isoln (Ports entsprechend dem Verfahren entkoppelt bzw. abgeschlossen) und Thru (direkte Verbindung von CH0 und CH1 in den Kalibrierebenen) aus.</p><button class="shot"><img alt="OSL läuft" height="320" loading="lazy" src="images/ua-0107-cal-step-1-2.png" width="480"><b>⤢</b></button><button class="shot"><img alt="SOLT läuft" height="320" loading="lazy" src="images/ua-0107-cal-step-0-3.png" width="480"><b>⤢</b></button><p>Während des Sweeps füllt die Fortschrittsanzeige die entsprechende Schaltfläche mit der Farbe des Farbschemas. Warten Sie, bis jeder Schritt abgeschlossen ist. Tippen Sie auf Done, wenn alle erforderlichen Schritte abgeschlossen sind. Ändern Sie Messkabel, Adapter und Ausgangsleistung nach der Kalibrierung nicht.</p></section>
+<section id="s54"><h2>Speichern und Laden</h2><p>Nach Done öffnet sich Save. Die sieben Speicherplätze C0–C6 sind die Dateien /Calibration/C0.cal … C6.cal auf der microSD-Karte und nicht im internen Flash. Bei Auswahl eines Speicherplatzes wird die entsprechende Datei erstellt oder überschrieben. Save as ermöglicht das Speichern der Kalibrierung unter einem eigenen Namen.</p><button class="shot"><img alt="In C0–C6 speichern" height="320" loading="lazy" src="images/ua-0107-save-calibration-0.png" width="480"><b>⤢</b></button><p>Im Lademenü stehen C0–C6 stets vor den übrigen Dateien. Fehlt eine Datei, ist der Speicherplatz mit --- gekennzeichnet; beim Antippen wird nichts geladen. Für weitere Einträge blättern Sie zur nächsten Seite. In Profi gilt dieselbe Anordnung C0–C6, jedoch ohne Typkennzeichnung.</p><button class="shot"><img alt="Kalibrierung auswählen" height="320" loading="lazy" src="images/ua-0107-load-calibration-0-0.png" width="480"><b>⤢</b></button></section>
+<section id="s55"><h2>Hauptkalibrierung auswählen und prüfen</h2><p>Öffnen Sie die aktuelle Quelle unter Calibration. Der Speicherplatz zeigt Name, Bereich, Punktzahl und links senkrecht den Typ OSL/SOLT an. In einem Modus, der SOLT benötigt, weist die Kennzeichnung OSL auf eine unzureichende S21-Korrektur hin.</p><p>Kehren Sie nach der Auswahl zum Kalibriermenü zurück. Der Gültigkeitsstatus wird sofort aktualisiert. CAL S21 — OSL wurde geladen, obwohl SOLT erforderlich ist. CAL OFF — keine gültigen Daten (auch bei Frequenzen außerhalb des kalibrierten Bereichs). CAL PWR — abweichende Leistung. CAL INT — innerhalb der zulässigen Grenzen interpoliert.</p><p>Wenn keine microSD-Karte eingesetzt ist, wird nur die vorübergehende Korrektur im RAM verwendet. Setzen Sie für zuverlässige Messungen eine Karte ein und speichern Sie die Kalibrierung. Die Kompatibilität älterer Dateiformate ist nicht garantiert.</p></section>
 <section id="s56"><h2>Menü Settings</h2>
-<button class="shot" data-shot="50"><img alt="Menü Settings" height="320" loading="lazy" src="images/50.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="50"><img alt="Menü Settings" height="320" loading="lazy" src="images/50.png" width="480"><b>⤢</b></button>
 <p>Öffnen Sie <strong>Settings</strong> (Einstellungen) im Startmenü. Die Einträge können je nach Hardware und Firmwarekonfiguration variieren.</p>
 <div class="table"><table>
 <tr><th>Merkmal</th><th>Funktion</th></tr>
@@ -757,7 +635,7 @@
 <p>Globale Optionen finden Sie in <strong>Settings</strong> (Einstellungen). Diagramm und Frequenzgrenzen gehören zum jeweiligen Messprofil.</p>
 <div class="table"><table>
 <tr><th>Aufgabe</th><th>Menü und Wirkung</th></tr>
-<tr><td>SOLT-Raster ändern</td><td><strong>Settings → Sweep → Sweep Points</strong> (Einstellungen → Frequenzdurchlauf → Messpunkte). Punktzahl im Messmenü separat prüfen.</td></tr>
+<tr><td>OSL/SOLT-Frequenzraster ändern</td><td><strong>Settings → Sweep → Sweep Points</strong> (Einstellungen → Frequenzdurchlauf → Messpunkte). Punktzahl im Messmenü separat prüfen.</td></tr>
 <tr><td>Ausgangspegel ändern</td><td><strong>Settings → Sweep → Output power</strong> (Einstellungen → Frequenzdurchlauf → Ausgangsleistung). Kalibrieren Sie für die neue Leistung neu.</td></tr>
 <tr><td>Rauschen vermindern</td><td><strong>Settings → Sweep → Bandwidth</strong> (Einstellungen → Frequenzdurchlauf → Bandbreite). Geringere Bandbreite verlängert die Messdauer.</td></tr>
 <tr><td>Farbschema anwenden</td><td><strong>Settings → Theme</strong> (Einstellungen → Farbschema). Farbschema wählen und auf <strong>Apply</strong> (Übernehmen) tippen.</td></tr>
@@ -766,7 +644,7 @@
 <p>Vergleichen Sie Kalibrierquelle, Frequenzgrenzen und Punktzahl des Profils mit der vorigen Messung. Prüfen Sie die globale Leistung. Ändern Sie zur Fehlersuche jeweils nur einen Parameter.</p>
 </section>
 <section id="s58"><h2>Bildschirm und Touchbedienung</h2>
-<button class="shot" data-shot="51"><img alt="Bildschirm und Touchbedienung" height="320" loading="lazy" src="images/51.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="51"><img alt="Bildschirm und Touchbedienung" height="320" loading="lazy" src="images/51.png" width="480"><b>⤢</b></button>
 <p>• Touch calibration. Tippen Sie die Kalibrierpunkte in der angegebenen Reihenfolge an. Prüfen Sie im Touchtest mit Linien die Erfassung in der Mitte und am Rand. Speichern Sie mit <strong>Save config</strong> (Konfiguration speichern).</p>
 <p>• Touch test. Prüfen Sie Position und Linearität. Folgen Sie zum Beenden den Hinweisen auf dem Display.</p>
 <p>• Brightness. Geringere Helligkeit verlängert die Akkulaufzeit.</p>
@@ -784,7 +662,7 @@
 </section>
 <section id="s60"><h2>Sweep-Einstellungen</h2>
 <p><strong>Settings → Sweep</strong> (Einstellungen → Frequenzdurchlauf) enthält vier globale Einstellungen.</p>
-<button class="shot" data-shot="52"><img alt="Sweep-Einstellungen" height="320" loading="lazy" src="images/52.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="52"><img alt="Sweep-Einstellungen" height="320" loading="lazy" src="images/52.png" width="480"><b>⤢</b></button>
 <div class="table"><table>
 <tr><th>Merkmal</th><th>Beschreibung</th></tr>
 <tr><td><strong>Sweep Points</strong> (Messpunkte)</td><td>Der Assistent der Hauptkalibrierung verwendet vorübergehend 51, 101, 201, 301 oder 401 Punkte.</td></tr>
@@ -793,82 +671,32 @@
 <tr><td>Enhanced Response</td><td>Erweiterte S21-Frequenzgangkorrektur ein- oder ausschalten.</td></tr></table></div>
 <p>Messpunktzahl je Modus und globale Kalibrierpunktzahl werden getrennt eingestellt (Kapitel 2). Leistung und Bandbreite gelten gemeinsam. Eine Leistungsänderung führt zur Abweichung von der Kalibrierleistung. Prüfen Sie nach Änderungen an Bandbreite oder Enhanced Response die S21-Werte und die Kalibrierung. Kalibrieren Sie bei Bedarf neu. Legen Sie die Werte vor der Hauptkalibrierung fest.</p>
 </section>
-<section id="s61"><h2>Farbschemata</h2>
-<p>Die Farbschemata legen Hintergrund, Text, Kalibrieranzeigen, Marker, Raster und Bandmarkierungen fest. Die mitgelieferte /Settings/themes.ini enthält fünf Paletten. Standard ist Breeze. Außerdem gibt es Night, Day, Phosphor und Amber.</p>
-<p>Jede Seite zeigt vier Farbschemata. Unten stehen die Tasten <strong>Prev</strong> (Zurückblättern), <strong>Next</strong> (Weiter), <strong>Reload SD</strong> (SD neu einlesen), <strong>Back</strong> (Zurück) und <strong>Apply</strong> (Übernehmen).</p>
-<p>• Die Auswahl aktiviert sofort eine Vorschau.</p>
-<p>• <strong>Apply</strong> (Übernehmen) speichert die Wahl in der Farbkonfiguration. Verlassen ohne Bestätigung verwirft die Vorschau.</p>
-<p>• Tippen Sie nach Dateiänderungen auf <strong>Reload SD</strong> (SD neu einlesen).</p>
-<p>• Fehlen Datei oder Einträge, erscheint eventuell <strong>No themes on SD</strong> (Keine Farbschemata auf SD) oder es werden leere Einträge angezeigt. Kopieren Sie themes.ini aus dem Release-Paket nach /Settings/.</p>
-<p>• Die Farbschemata gelten nur für Breeze. <strong>Profi</strong> behält seine klassische Darstellung.</p>
-<p>Anhang B beschreibt eigene Farbschemata und Farbfelder. Bearbeiten und laden Sie die Dateien nur zwischen Messungen und Kalibriervorgängen.</p>
-</section>
+<section id="s61"><h2>Farbschemata</h2><p>Die Datei /Settings/themes.ini legt die Breeze-Farbpaletten fest: Hintergrund, Text, Statusanzeigen, Marker, Raster und weitere Farben. Beim Öffnen des Menüs Themes wird die Liste von der microSD-Karte eingelesen. Vier Farbschemata werden pro Seite angezeigt; mit Previous/Next blättern Sie. Tippen Sie auf ein Farbschema für die Vorschau; Apply bestätigt, Back bricht ab.</p><button class="shot"><img alt="Erste Seite der Farbschemata" height="320" loading="lazy" src="images/ua-0107-theme-0.png" width="480"><b>⤢</b></button><p>Eine separate Schaltfläche Reload SD gibt es nicht mehr. Schließen und öffnen Sie das Menü nach dem Bearbeiten von themes.ini erneut. In der Demo stehen zehn Paletten zur Verfügung: Breeze, Night, Day, Phosphor, Amber, Sapphire, Terracotta, Purplish, E-INC, E-INC invert. Auf dem Gerät hängt die Liste von der Datei auf der Karte ab.</p><button class="shot"><img alt="Weitere Farbpaletten" height="320" loading="lazy" src="images/ua-0107-theme-2.png" width="480"><b>⤢</b></button></section>
 <section id="s62"><h2>Datum, Uhrzeit und Verbindung</h2>
 <p>Das Menü Date/time umfasst <strong>Set date</strong> (Datum einstellen), <strong>Set time</strong> (Uhrzeit einstellen), <strong>RTC CAL</strong> (Uhrenkalibrierung) und RTC 512. Die Uhr liefert die Anzeigezeit, Dateizeitstempel und Zeitangaben für About. Sie beeinflusst die Messfrequenz nicht. Die RTC-Kalibrierung korrigiert die Gangabweichung in ppm. RTC 512 schaltet den 512-Hz-Hardwareausgang. Meist können beide Einstellungen unverändert bleiben.</p>
 <p>Unter Connection wählen Sie Schnittstelle und Übertragungsgeschwindigkeit. Verwenden Sie für die PC-Steuerung USB. USB CDC stellt kompatibler NanoVNA-Software eine virtuelle serielle Schnittstelle bereit. Der Massenspeichermodus ermöglicht SD-Zugriff. Serial ist für externe serielle Hardware bestimmt. Ein Wechsel kann die Sitzung unterbrechen und wird nach erneutem Verbinden wirksam.</p>
 </section>
 <section id="s63"><h2>Version und About</h2>
 <p>Öffnen Sie <strong>Settings → Version</strong> (Einstellungen → Version).</p>
-<button class="shot" data-shot="53"><img alt="Version und About" height="320" loading="lazy" src="images/53.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="53"><img alt="Version und About" height="320" loading="lazy" src="images/53.png" width="480"><b>⤢</b></button>
 <p>About zeigt die Versionen von Breeze und der NanoVNA-Basisfirmware, Plattform, Punktzahl, Displayauflösung, Uhrzeit und Akkuspannung. Prüfen Sie hier nach einem Update die Version und kalibrieren Sie die benötigten Modi neu.</p>
-</section>
-<section id="s64"><h2>Experteneinstellungen</h2>
-<p>Diese Optionen setzen Kenntnisse der Hardware und Kalibrierung voraus. Belassen Sie für den normalen Betrieb die Standardwerte.</p>
-<div class="table"><table>
-<tr><th>Merkmal</th><th>Beschreibung</th></tr>
-<tr><td>Threshold</td><td>Schwelle für die Umschaltung der Taktoberwellen. Falsche Werte können das Ausgangssignal bei hohen Frequenzen beeinträchtigen.</td></tr>
-<tr><td>TCXO</td><td>Korrektur des Referenztakts. Falsche Werte verschieben alle Frequenzanzeigen.</td></tr>
-<tr><td>VBAT offset</td><td>Korrektur der angezeigten Akkuspannung.</td></tr>
-<tr><td>IF offset</td><td>Je nach Hardware Auswahl der Zwischenfrequenz oder des Mischerversatzes.</td></tr>
-<tr><td>Remember state</td><td>Letzten Sweep- und Kalibrierzustand beim Start wiederherstellen.</td></tr>
-<tr><td>Modus</td><td>Taktgenerator passend zur Hardware wählen (Si5351, MS5351 oder ZEETK).</td></tr>
-<tr><td>Separator</td><td>Dezimalpunkt oder Dezimalkomma wählen.</td></tr>
-<tr><td>USB device UID</td><td>USB-Gerätekennung konfigurieren. Die Vorgabe ist meist geeignet.</td></tr>
-<tr><td><strong>Reset</strong> (Zurücksetzen)</td><td>Hardwareeinstellungen zurücksetzen, Kalibrierung löschen, Messprofile zurücksetzen oder Werkseinstellungen laden.</td></tr>
-<tr><td><strong>Reset and enter DFU</strong> (Neustart im DFU-Modus)</td><td>Zum Programmieren der Firmware im STM32-DFU-Modus neu starten.</td></tr></table></div>
-<h3>Vier Funktionen unter <strong>Reset</strong> (Zurücksetzen) mit Neustart des Geräts</h3>
-<p>• <strong>Reset HW CONFIG</strong> (Hardwareeinstellungen zurücksetzen) stellt die globalen Einstellungen zurück. Die Rückfrage lautet „Globale Einstellungen zurücksetzen?“</p>
-<p>• <strong>Clear calibration</strong> (Kalibrierung löschen) löscht die internen Kalibrierplätze einschließlich C0. Die Rückfrage nennt Kalibrierung und lokalen C0. Externe .cal-Dateien auf SD bleiben in den jeweiligen Modi verfügbar.</p>
-<p>• <strong>Reset profiles</strong> (Profile zurücksetzen) löscht profiles.bin auf SD und die internen Breeze-Messprofile. Bestätigen Sie nur, wenn Sie die Breeze-Konfiguration zurücksetzen möchten.</p>
-<p>• <strong>Factory reset</strong> (Werkseinstellungen) löscht Einstellungen, Kalibrierung und Breeze-Profile. Bestätigen Sie die Rückfrage zu den Werkseinstellungen. Dateien in /Calibration/ und /CalibrationAdv/ sowie bands.ini, cables.ini, themes.ini und andere Benutzerdateien bleiben erhalten. Sichern und entfernen Sie sie für eine vollständige Bereinigung von Hand.</p>
-<div class="warn">Im Bestätigungsdialog ist zunächst <strong>Back</strong> (Zurück) markiert. Es wird nichts automatisch gelöscht. Kalibrieren Sie nach dem Zurücksetzen globaler Einstellungen den Touchscreen neu. Wiederholen Sie die nötigen Messkalibrierungen. Sichern Sie vor dem Zurücksetzen die Firmware über <strong>Firmware → Dump Firmware</strong> (Firmware → Firmware exportieren) und kopieren Sie SD-Einstellungen und Kalibrierdaten auf einen Computer.</div>
-</section>
+<button class="shot"><img alt="Version 0.9.6-0107" height="320" loading="lazy" src="images/ua-0107-about.png" width="480"><b>⤢</b></button><p>Buy me a coffee öffnet eine Seite mit einem QR-Code. Wenn Sie das Projekt unterstützen möchten, scannen Sie den Code mit Ihrem Smartphone: <a href="https://buymeacoffee.com/ozzysv">buymeacoffee.com/ozzysv</a>.</p><button class="shot"><img alt="Projektunterstützung" height="320" loading="lazy" src="images/ua-0107-support.png" width="480"><b>⤢</b></button></section>
+<section id="s64"><h2>Experteneinstellungen</h2><p>Wählen Sie unter Settings → Expert settings → Reset die gewünschte Aktion und lesen Sie die Bestätigung. Erstellen Sie vor dem Zurücksetzen eine Sicherungskopie.</p><button class="shot"><img alt="Reset-Menü" height="320" loading="lazy" src="images/ua-0107-reset.png" width="480"><b>⤢</b></button><div class="table"><table><tr><th>Funktion</th><th>Was zurückgesetzt oder gelöscht wird</th></tr><tr><td>Reset HW CONFIG</td><td>Hardware-CONFIG einschließlich der Touchscreen-Einstellungen.</td></tr><tr><td>Clear calibration</td><td>Nur /Calibration/C0.cal … C6.cal. Benannte Dateien bleiben erhalten.</td></tr><tr><td>Clear Adv. Calibration</td><td>Erweiterte Kalibrierungen Cable OSL Adv., LC OSL Adv. und die Adapterkompensation.</td></tr><tr><td>Reset profiles</td><td>Die Datei /Settings/profiles.bin.</td></tr><tr><td>Factory reset</td><td>Hardware-CONFIG, Profile, C0–C6, erweiterte Kalibrierungen und die RTC-Backupregister für Einstellungen. Andere Dateien auf der microSD-Karte bleiben erhalten.</td></tr></table></div><p>Bestätigen Sie den Vorgang; das Gerät startet neu. Schlägt das Schreiben auf die microSD-Karte oder das Löschen fehl, erscheint eine Warnung. Clear calibration entspricht nicht CAL → Reset: Letzteres ändert nur den aktuellen Korrekturstatus, nicht die Dateien.</p></section>
 <section id="s65"><h2>Firmwaremenü</h2>
 <p><strong>Settings → Firmware</strong> (Einstellungen → Firmware) bietet zwei Funktionen.</p>
 <p>• <strong>Dump Firmware</strong> (Firmware exportieren) sichert die aktuelle Firmware als .bin-Datei im Stammverzeichnis der microSD-Karte zur späteren Wiederherstellung.</p>
 <p>• <strong>Reset and enter DFU</strong> (Neustart im DFU-Modus) startet den STM32-DFU-Bootloader zum Programmieren neuer Firmware.</p>
 <p>Der vollständige Ablauf folgt weiter unten. Unterbrechen Sie im DFU-Modus niemals die Stromversorgung.</p>
 </section>
-<section id="s66"><h2>SD-Kartendateien und Messprofile</h2>
-<h3>Verzeichnisstruktur</h3>
-<div class="table"><table>
-<tr><th>Pfad</th><th>Inhalt</th></tr>
-<tr><td>/Settings/bands.ini</td><td>Banddefinitionen beim Start. Fehlt die Datei, versucht Breeze eine Standarddatei anzulegen.</td></tr>
-<tr><td>/Settings/cables.ini</td><td>Kabelnamen und VF-Vorgaben, die beim Öffnen der Kabelauswahl eingelesen werden.</td></tr>
-<tr><td>/Settings/themes.ini</td><td>Breeze-Farbschemata. Kopieren Sie doc/themes.ini aus dem Release-Paket.</td></tr>
-<tr><td>/Settings/profiles.bin</td><td>Messprofile mit Vorrang vor den internen Flash-Daten.</td></tr>
-<tr><td>/Calibration/*.cal</td><td>Hauptkalibrierungen.</td></tr>
-<tr><td>/CalibrationAdv/CABLOW.CAL, CABHIGH.CAL, CABUHF.CAL</td><td>Kabelkalibrierung.</td></tr>
-<tr><td>/CalibrationAdv/LCLOW.CAL, LCHIGH.CAL, LCUHF.CAL, LCSRF.CAL</td><td>LC-Kalibrierung.</td></tr>
-<tr><td>/CalibrationAdv/LCADAPT.CAL</td><td>Leerlauf- und Kurzschlusskompensation für LC Meter.</td></tr>
-<tr><td>/imgNN.bmp</td><td>BMP-Bildschirmfotos der Breeze-Messansichten im Stammverzeichnis.</td></tr>
-<tr><td>.bin-Datei im Stammverzeichnis</td><td>Mit Dump Firmware erzeugte Firmwaredatei.</td></tr></table></div>
-<p>Erstellen Sie auf einer neuen Karte /Settings/ und kopieren Sie cables.ini und themes.ini hinein. Legen Sie die Karte vor dem Einschalten ein. Breeze erstellt bei Bedarf /Calibration/, /CalibrationAdv/ und eine Standarddatei bands.ini. Verwenden Sie FAT oder exFAT. Der H4 unterstützt exFAT.</p>
-</section>
-<section id="s67"><h2>Messprofile</h2>
-<p>Breeze speichert je Modus Frequenzgrenzen, Bandwahl, Erweiterung, Punktzahl, Diagramm- und Analysetyp, Kalibrierquelle und Anzeigeoptionen. <strong>Plot</strong> (Diagramm) oder <strong>Apply</strong> (Übernehmen) im Bereichseditor speichert das Profil. Beim nächsten Aufruf wird es automatisch geladen.</p>
-<p>• Eine gültige /Settings/profiles.bin auf der SD-Karte hat Vorrang.</p>
-<p>• Fehlt die Karte oder die Datei oder ist diese ungültig, verwendet Breeze den internen Flash.</p>
-<p>• Gibt es in keiner Quelle einen gültigen Eintrag, gelten die Standardwerte.</p>
-<p>Die Profildatei ist binär. Bearbeiten Sie sie nicht von Hand. Nutzen Sie zum Zurücksetzen <strong>Settings → Expert settings → Reset → Reset profiles</strong> (Einstellungen → Experteneinstellungen → Zurücksetzen → Profile zurücksetzen) oder legen Sie eine neu vorbereitete Karte ein. Globale Einstellungen wie Touchkalibrierung, Helligkeit und Verbindung werden über <strong>Save config</strong> (Konfiguration speichern) separat im Flash gespeichert.</p>
-</section>
+<section id="s66"><h2>SD-Kartendateien und Messprofile</h2><p>Alle sieben Standardspeicherplätze und die Profile werden auf der microSD-Karte gespeichert. Der interne Flash wird für diese Daten nicht mehr verwendet. Die Hardware-CONFIG bleibt auf der letzten Flash-Seite.</p><div class="table"><table><tr><th>Verzeichnis</th><th>Inhalt</th></tr><tr><td>/Calibration/</td><td>C0–C6 und benannte .cal-Dateien</td></tr><tr><td>/CalibrationAdv/</td><td>Kabel- und LC-Kalibrierungen, Adapterkompensation</td></tr><tr><td>/Settings/</td><td>bands.ini, cables.ini, themes.ini, profiles.bin</td></tr><tr><td>Stammverzeichnis</td><td>imgNN.bmp, vnaNN.s2p, .bin-Abbild</td></tr></table></div><p>Entnehmen Sie die Karte nicht während des Schreibens. Erstellen Sie Sicherungskopien. Die Kompatibilität der Kalibrierdateiformate früherer Versionen ist nicht garantiert.</p></section>
+<section id="s67"><h2>Messprofile</h2><p>Ein Profil speichert die gewählten Grenzen, Punktzahl, Diagrammart, Analyseart, Kalibrierquelle und Moduseinstellungen. Antenna analysis und Frequency response haben unabhängige Skaleneinstellungen einschließlich manueller Grenzen; die Maßeinheit der Grenzen wird nicht gespeichert.</p><p>Breeze schreibt die Profile in /Settings/profiles.bin auf der microSD-Karte. Ohne Karte oder bei einem Schreibfehler ist die Wiederherstellung der Einstellungen nach einem Neustart nicht gewährleistet. Interne A/B-Kopien gibt es nicht mehr.</p><p>Verwenden Sie zum Zurücksetzen der Profile Settings → Expert settings → Reset → Reset profiles. Kalibrierungen werden mit gesonderten Befehlen gelöscht.</p></section>
 <section id="s68"><h2>Sicherung und Pflege</h2>
 <p>• Kopieren Sie vor Updates, Kartenwechseln oder Experimenten mit Farbschemata die gesamte Karte auf einen Computer.</p>
 <p>• Kabel- und LC-Kalibrierungen liegen nur auf der Karte. Sichern Sie /CalibrationAdv/ mit.</p>
-<p>• C0 liegt im internen Flash. Für mehrere Kalibrierungen verwenden Sie <strong>Save → Save to SD CARD</strong> (Speichern → Auf SD-Karte speichern).</p>
+<p>• Sichern Sie C0–C6 und benannte Kalibrierungen unter /Calibration/.</p>
 <p>• Schalten Sie vor dem Kartenwechsel aus oder warten Sie, bis alle Schreibvorgänge beendet sind. Entfernen Sie die Karte niemals während eines Sweeps, einer Bildspeicherung oder Kalibrierung.</p>
 <p>• Werfen Sie den USB-Massenspeicher am Computer aus, bevor Sie den Modus wechseln oder das Kabel abziehen.</p>
-<p>• Starten Sie nach Änderungen an bands.ini neu. Bei themes.ini wählen Sie im Farbmenü <strong>Reload SD</strong> (SD neu einlesen), bei cables.ini öffnen Sie die VF-Auswahl erneut.</p>
+<p>• Starten Sie das Gerät nach einer Änderung von bands.ini neu. Öffnen Sie für themes.ini das Farbschema-Menü erneut; für cables.ini öffnen Sie die VF-Auswahl erneut.</p>
 </section>
 <section id="s69"><h2>USB, Dateien und Firmware-Updates</h2>
 <h3>USB-Verbindung</h3>
@@ -877,40 +705,40 @@
 <p>• <strong>Mass Storage</strong> (Massenspeicher). Die microSD-Karte erscheint als USB-Laufwerk. Kopieren Sie Bildschirmfotos, legen Sie Sicherungen an oder aktualisieren Sie Dateien in /Settings/ und /CalibrationAdv/. Ohne Karte ist die Funktion gesperrt und es erscheint <strong>microSD unavailable</strong> (microSD nicht verfügbar).</p>
 </section>
 <section id="s70"><h2>USB – PC-Steuerung und microSD-Zugriff</h2>
-<button class="shot" data-shot="54"><img alt="USB – PC-Steuerung und microSD-Zugriff" height="320" loading="lazy" src="images/54.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="54"><img alt="USB – PC-Steuerung und microSD-Zugriff" height="320" loading="lazy" src="images/54.png" width="480"><b>⤢</b></button>
 <p><strong>Serial / CDC</strong> (Seriell / CDC) erlaubt die Messsteuerung vom PC aus. Active - PC control bestätigt die Verbindung. Beenden Sie zum Dateizugriff die Kommunikation mit dem Programm und wählen Sie <strong>Mass Storage</strong> (Massenspeicher).</p>
-<button class="shot" data-shot="55"><img alt="USB – PC-Steuerung und microSD-Zugriff" height="320" loading="lazy" src="images/55.png" width="480"/><b>⤢</b></button>
+<button class="shot" data-shot="55"><img alt="USB – PC-Steuerung und microSD-Zugriff" height="320" loading="lazy" src="images/55.png" width="480"><b>⤢</b></button>
 <p>Die zweite Ansicht zeigt den aktiven Kartenzugriff. Der serielle Kanal steht auf Inactive. Warten Sie, bis der Kopiervorgang abgeschlossen ist, werfen Sie das Laufwerk im Betriebssystem sicher aus und tippen Sie auf <strong>Cancel</strong> (Abbrechen).</p>
 <p>Bei microSD unavailable trennen Sie das Gerät vom Computer. Prüfen Sie Sitz und Lesbarkeit der Karte. Stellen Sie vor dem erneuten Anschluss sicher, dass das Gerät die Dateien erkennt.</p>
 <p>Mass Storage unterbricht Messungen und serielle Kommunikation. Angezeigt werden <strong>Cancel</strong> (Abbrechen) und <strong>Eject in Windows first</strong> (Zuerst in Windows auswerfen). Werfen Sie vor dem Moduswechsel oder Abziehen des Kabels das Laufwerk am Computer sicher aus. Tippen Sie erst danach auf <strong>Cancel</strong> (Abbrechen) oder ziehen Sie das USB-Kabel ab. Der USB-Dialog zeigt an, wann der Computer Zugriff auf die microSD-Karte hat.</p>
-<p><strong>Files</strong> (Dateien) im Startmenü dient nur zum Ansehen und Löschen von Bildschirmfotos im Stammverzeichnis. Verwalten Sie Kalibrierungen, Farbschemata und Firmwaredateien per USB-Massenspeicher oder Kartenleser. Speichern Sie S1P/S2P in <strong>Profi</strong>.</p>
-</section>
+<p>Unter Files können BMP-Dateien und kompatible S2P-Dateien im Stammverzeichnis der Karte angezeigt und gelöscht werden. Verwalten Sie Kalibrierungen, Farbschemata und Firmware über USB-Massenspeicher oder einen Kartenleser.</p>
+<p>Bei aktivem USB Mass Storage kann das Gerät nicht bedient werden. Werfen Sie den Massenspeicher am PC sicher aus, trennen Sie USB und setzen Sie dann die Messung fort.</p></section>
 <section id="s71"><h2>Firmware-Update</h2>
 <h3>Ablauf des Updates</h3>
 <p>1. Laden Sie die aktuelle NanoVNA-H4-Firmware von der Release-Seite des Projekts herunter. Lesen Sie die Versionshinweise und öffnen Sie <strong>Assets</strong> (Dateien).</p>
 <p><a href="https://github.com/ozzysv/NanoVNA-H4-Breeze/releases" rel="noopener" target="_blank">https://github.com/ozzysv/NanoVNA-H4-Breeze/releases</a></p>
-<p>2. Speichern Sie die H4-Datei <strong>Breeze-*.bin</strong> auf dem Computer, z. B. Breeze-0.9.0-0066.bin. Das Archiv Source code enthält den Quellcode. Verwenden Sie für das Update die kompilierte .bin-Datei.</p>
+<p>2. Speichern Sie die Datei <strong>Breeze-*.bin</strong> für H4 auf dem PC, zum Beispiel Breeze-0.9.6-0107.bin. Das Archiv Source code enthält den Quellcode. Für das Update benötigen Sie ein fertiges .bin-Abbild.</p>
 <p>3. Prüfen Sie, ob es sich um einen NanoVNA-H4 mit STM32F303 handelt. Sichern Sie den Inhalt der microSD-Karte gesondert auf dem Computer. Das Skript sichert nur den internen Flash.</p>
 <p>4. Entpacken Sie die Windows-Skripte in einen beschreibbaren lokalen Ordner. Legen Sie genau eine Firmwaredatei daneben. Starten Sie die Skripte nicht aus dem Archiv.</p>
 <div class="table"><table>
 <tr><th>Datei</th><th>Zweck</th></tr>
-<tr><td>01-Backup-and-Flash-H4-EN-v6.bat</td><td>Sichert den gesamten internen Flash und schreibt die neue Firmware.</td></tr>
-<tr><td>02-Restore-H4-EN-v6.bat</td><td>Stellt den Flash dieses Geräts aus seiner eigenen Sicherung wieder her.</td></tr>
+<tr><td>Backup-and-Flash-H4.bat</td><td>Sichert den gesamten internen Flash und schreibt die neue Firmware.</td></tr>
+<tr><td>Restore-H4-Original.bat</td><td>Stellt den Flash dieses Geräts aus seiner eigenen Sicherung wieder her.</td></tr>
 <tr><td>dfu-util.exe und zugehörige DLLs</td><td>Kommunikation mit dem Gerät im DFU-Modus.</td></tr>
 <tr><td>Breeze-*.bin</td><td>Belassen Sie genau eine passende Datei im Skriptordner.</td></tr></table></div>
-<h3>Installation unter Windows mit dem Skript v6</h3>
+<h3>Installation unter Windows mit dem Skript</h3>
 <p>5. Schließen Sie das Gerät per USB-Datenkabel an. Trennen Sie andere DFU-Geräte. Wählen Sie in Breeze <strong>Settings → Firmware → Reset and enter DFU</strong> (Einstellungen → Firmware → Neustart im DFU-Modus). Bei anderer Firmware folgen Sie deren Anleitung zum DFU-Modus.</p>
-<p>6. Starten Sie <strong>01-Backup-and-Flash-H4-EN-v6.bat</strong>. Das Skript prüft Verbindung, Flash-Aufteilung und Firmwaredatei. Prüfen Sie Dateinamen und Sicherungspfad. Geben Sie <strong>FLASH</strong> in Großbuchstaben ein und bestätigen Sie mit der Eingabetaste. Die Eingabetaste allein bricht den Vorgang ab.</p>
+<p>6. Starten Sie <strong>Backup-and-Flash-H4.bat</strong>. Das Skript prüft die Verbindung, den Flash-Aufbau und die Datei. Überprüfen Sie den Namen des Abbilds und den Pfad der Sicherungskopie. Geben Sie zur Bestätigung <strong>FLASH</strong> in Großbuchstaben ein und drücken Sie Enter. Eine leere Eingabe bricht den Vorgang ab.</p>
 <p>7. Das Skript sichert 262 144 Byte in Original-H4.bin und schreibt anschließend die Firmware. Lassen Sie das Fenster geöffnet und die Stromversorgung sowie das USB-Kabel angeschlossen.</p>
 <p>8. Verlassen Sie nach <strong>DONE</strong> den DFU-Modus und starten Sie den H4 normal. Prüfen Sie unter <strong>Settings → Version</strong> (Einstellungen → Version) den Build sowie anschließend Profile und Kalibrierung. Kalibrieren Sie bei Bedarf neu.</p>
-<div class="warn">DONE bedeutet, dass dfu-util einen erfolgreichen Schreibvorgang gemeldet hat. Skript v6 prüft weder eine Prüfsumme noch liest es den Flash zum Vergleich zurück.</div>
+<div class="warn">DONE bedeutet, dass dfu-util einen erfolgreichen Schreibvorgang gemeldet hat. Das Skript prüft weder die Prüfsumme noch liest es den Flash zum Vergleich erneut aus.</div>
 </section>
 <section id="s72"><h2>Sicherung wiederherstellen</h2>
 <p>Das Skript erstellt neben den BAT-Dateien einen Ordner mit der DFU-Seriennummer im Namen. Bewahren Sie den gesamten Ordner auf. Der Pfad hat folgende Form.</p>
 <pre>Backup-H4-&lt;Seriennummer&gt;\Original-H4.bin</pre>
 <div class="warn">Falls die Programmierung abbricht oder Write failed or interrupted erscheint, starten Sie den H4 nicht normal. Wechseln Sie erneut in den DFU-Modus und stellen Sie das Gerät aus seiner eigenen Sicherung wieder her.</div>
 <p>1. Prüfen Sie, ob der Ordner Backup-H4-… mit Original-H4.bin neben dem Wiederherstellungsskript liegt. Legen Sie ihn bei Bedarf unter dem ursprünglichen Namen dorthin zurück.</p>
-<p>2. Schließen Sie denselben H4 im DFU-Modus an und starten Sie <strong>02-Restore-H4-EN-v6.bat</strong>. Das Skript sucht die Sicherung anhand der Seriennummer. Prüfen Sie den angezeigten Pfad.</p>
+<p>2. Schließen Sie denselben H4 im DFU-Modus an. Starten Sie <strong>Restore-H4-Original.bat</strong>. Das Skript sucht die Sicherungskopie anhand der Seriennummer des Geräts. Prüfen Sie den angezeigten Pfad.</p>
 <p>3. Geben Sie <strong>RESTORE</strong> in Großbuchstaben ein und drücken Sie die Eingabetaste. Der gesamte interne Flash einschließlich aktueller Einstellungen und Kalibrierungen wird überschrieben. Verlassen Sie nach DONE den DFU-Modus und starten Sie neu. Stellen Sie die microSD-Dateien separat wieder her.</p>
 <h3>Wenn das Skript den Schreibvorgang nicht startet</h3>
 <div class="table"><table>
@@ -918,24 +746,13 @@
 <tr><td>Sicherungsordner vorhanden</td><td>Das Skript schützt die bisherige Sicherung. Verschieben Sie den gesamten Ordner vor einer neuen Installation an einen sicheren Ort.</td></tr>
 <tr><td>Keine oder mehrere Firmwaredateien</td><td>Lassen Sie genau eine Datei Breeze-*.bin neben dem Skript liegen.</td></tr>
 <tr><td>DFU-Gerät nicht gefunden</td><td>Prüfen Sie USB-Datenkabel, DFU-Modus, WinUSB-Treiber und dfu-util-Bibliotheken. Schließen Sie nur ein Gerät mit der Kennung 0483:df11 an.</td></tr>
-<tr><td>Flash oder Firmwaredatei unpassend</td><td>Brechen Sie ab und prüfen Sie Modell und Release. Version 6 erwartet 128 Seiten zu je 2 KiB. Das Breeze-Image darf höchstens 239 616 Byte groß sein.</td></tr></table></div>
+<tr><td>Flash oder Firmwaredatei unpassend</td><td>Brechen Sie den Vorgang ab. Prüfen Sie das Modell und die Firmware-Version. Das aktuelle Skript erwartet 128 Seiten mit je 2 KiB; die maximale Größe des Breeze-Abbilds beträgt 260.096 Bytes.</td></tr></table></div>
 <h3>Alternative – manuelle Installation mit dfu-util</h3>
 <p>Verwenden Sie dieses Verfahren anstelle des Skripts. Erstellen Sie zuerst eine Sicherung. Rufen Sie im DFU-Modus dfu-util -l auf und prüfen Sie 0483:df11, Alternate Setting 0 und Adresse 0x08000000. Führen Sie im Firmwareordner den folgenden Befehl mit dem tatsächlichen Dateinamen aus.</p>
-<pre>dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D Breeze-0.9.0-0066.bin</pre>
+<pre>dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D Breeze-0.9.6-0107.bin</pre>
 <p>Warten Sie das Ende der Programmierung ab. Die Option :leave fordert das Verlassen des DFU-Modus an. Prüfen Sie die installierte Version. Überspringen Sie diesen Befehl, wenn das Skript die Firmware bereits erfolgreich aktualisiert hat.</p>
 </section>
-<section id="s73"><h2>Was Files und Firmware speichern</h2>
-<h3>Bildschirmfoto einer Messung finden</h3>
-<p>1. Tippen Sie im Diagramm auf <strong>Save</strong> (Speichern). Warten Sie, bis die Karte beschrieben ist. Öffnen Sie im Startmenü <strong>Files</strong> (Dateien).</p>
-<p>2. Wählen Sie ein BMP. Blättern Sie mit &lt; und &gt;. X schließt die Ansicht. Prüfen Sie vor dem Löschen den Dateinamen.</p>
-<p>3. Wählen Sie zum Kopieren auf den Computer <strong>Mass Storage</strong> (Massenspeicher). Die Dateien imgNN.bmp liegen im Stammverzeichnis der Karte.</p>
-<h3>Installierte Firmware sichern</h3>
-<button class="shot" data-shot="56"><img alt="Was Files und Firmware speichern" height="320" loading="lazy" src="images/56.png" width="480"/><b>⤢</b></button>
-<p><strong>Settings → Firmware → Dump Firmware</strong> (Einstellungen → Firmware → Firmware exportieren) erstellt ein Abbild der installierten Firmware. Kopieren Sie die .bin-Datei auf den Computer und notieren Sie die Buildnummer aus <strong>Settings → Version</strong> (Einstellungen → Version).</p>
-<p><strong>Settings → Firmware → Reset and enter DFU</strong> (Einstellungen → Firmware → Neustart im DFU-Modus) versetzt das Gerät in den Updatemodus. Verwenden Sie die Funktion, sobald Firmwaredatei und PC-Programm bereitstehen.</p>
-<div class="warn">Sichern Sie /Settings/, /Calibration/ und /CalibrationAdv/ getrennt. Der Firmwareexport kopiert keine Dateien von der microSD-Karte.</div>
-<p>USB CDC verwendet die Befehle und Protokolle des NanoVNA-H. Die Befehlsliste finden Sie im ursprünglichen NanoVNA-Handbuch.</p>
-</section>
+<section id="s73"><h2>Was Files und Firmware speichern</h2><p>Tippen Sie bei einem unterstützten Diagramm auf Save und wählen Sie das Format aus.</p><button class="shot"><img alt="BMP oder S2P auswählen" height="320" loading="lazy" src="images/ua-0107-save-fr0.png" width="480"><b>⤢</b></button><div class="table"><table><tr><th>Modus</th><th>Formate</th></tr><tr><td>Frequency response</td><td>BMP / S2P</td></tr><tr><td>Antenna SWR / Antenna analysis (einschließlich Smith)</td><td>BMP / S2P</td></tr><tr><td>Multi Band SWR</td><td>Einzelnes Band öffnen — BMP / S2P</td></tr><tr><td>Cable Loss S21</td><td>BMP / S2P</td></tr><tr><td>Cable Loss S11 / Cable Analysis / Cable TDR / LC</td><td>BMP</td></tr></table></div><p>Die Dateinamen werden automatisch vergeben: img01.bmp, vna01.s2p usw. S2P ist das Touchstone-Format mit Frequenz in Hz, S-Parametern als Real- und Imaginärteil und 50 Ω Bezugsimpedanz. NanoVNA misst S11 und S21; S12/S22 werden mit Nullen gefüllt und sind keine Messwerte. Die Breeze-Kommentare beschreiben Quelle bzw. Diagrammtyp, Analyseparameter und bei Bedarf Kabellänge und VF. Skalengrenzen, Zoom, manueller Marker, Kalibrierstatus und Memory werden nicht gespeichert.</p><button class="shot"><img alt="Dateibrowser" height="320" loading="lazy" src="images/ua-0107-files.png" width="480"><b>⤢</b></button><p>Öffnen Sie Files im Startmenü und wählen Sie BMP oder S2P sowie die entsprechende Datei. Eine S2P-Datei in einem kompatiblen Breeze-Format wird als Diagramm mit Standardskalen geöffnet. Sie können die senkrechten Skalen ändern und den Marker verschieben, jedoch weder messen noch zoomen. Save BMP speichert das Bild. Back führt zum Startmenü zurück. Die Unterstützung älterer und fremder Dateiformate ist nicht garantiert. Manuelle Skalen stehen für Frequency response und rechteckige Diagramme in Antenna analysis zur Verfügung. Smith hat eine feste Geometrie, Antenna SWR und Cable Loss S21 verwenden ihre jeweiligen Standardskalen.</p><button class="shot"><img alt="S2P-Datei anzeigen" height="320" loading="lazy" src="images/ua-0107-view-fr0.png" width="480"><b>⤢</b></button><p>Settings → Firmware → Dump Firmware schreibt das .bin-Firmwareabbild. Es ist weder eine Kopie der microSD-Karte noch eine vollständige Sicherung des internen Flash.</p></section>
 <section id="s74"><h1>Kapitel 8. Grenzen, Pflege und Fehlersuche</h1>
 </section>
 <section id="s75"><h2>Messgrenzen</h2>
@@ -955,7 +772,7 @@
 <tr><td>LC Meter</td><td>Empfohlen sind 10 nH bis 500 µH und 5 pF bis 200 nF. Messbereich 50 kHz bis 100 MHz, SRF-Suche bis etwa 900 MHz. Keine Genauigkeitsgarantie.</td></tr>
 <tr><td>LC-Adapterkompensation</td><td>Eigene OSL-Kalibrierung sowie Leerlauf- und Kurzschlusskompensation. Nach Wechsel von Adapter oder Leitungen beides wiederholen.</td></tr>
 <tr><td>microSD</td><td>FAT/exFAT für Kabel- und LC-Kalibrierungen, Farbschemata, Bildschirmfotos und Messprofile. Ohne Karte eingeschränkter Betrieb.</td></tr>
-<tr><td>Datenexport</td><td>Breeze speichert Bildschirmfotos. S1P/S2P und andere klassische Formate exportieren Sie in <strong>Profi</strong>.</td></tr></table></div>
+<tr><td>Datenexport</td><td>Unterstützte Breeze-Diagramme speichern BMP oder S2P. Andere Bildschirme speichern BMP. Der klassische Export ist in Profi verfügbar.</td></tr></table></div>
 </section>
 <section id="s76"><h2>Genauigkeit und Wiederholbarkeit</h2>
 <p>• Die Genauigkeit hängt von Kalibrierqualität, Bezugsebene, Leitungen, Adaptern, Ausgangsleistung, Bandbreite, Temperatur, Anschlüssen und Hardware ab. Breeze garantiert keine messtechnische Genauigkeit.</p>
@@ -971,7 +788,7 @@
 <h3>Häufige Fragen</h3>
 <div class="table"><table>
 <tr><th>Symptom</th><th>Mögliche Ursache und Abhilfe</th></tr>
-<tr><td>Oben steht CAL OFF</td><td>Keine gültige Hauptkalibrierung oder Messung außerhalb ihrer Bedingungen. Wiederholen Sie alle fünf Schritte oder laden Sie eine passende Kalibrierung.</td></tr>
+<tr><td>Oben steht CAL OFF</td><td>Es liegt keine gültige Hauptkalibrierung vor, oder die Grenzen bzw. die Leistung entsprechen nicht den gespeicherten Daten. Wiederholen Sie je nach Modus OSL oder SOLT oder laden Sie eine Kalibrierung, die den aktuellen Bereich abdeckt.</td></tr>
 <tr><td>Oben steht CAL INT</td><td>Der Sweep liegt innerhalb der Grenzen, Bereich oder Punktzahl weichen aber ab. Für eine Schnellprüfung können Sie fortfahren. Für genaue Werte neu kalibrieren oder das ursprüngliche Raster wiederherstellen.</td></tr>
 <tr><td>Oben steht CAL PWR</td><td>Stellen Sie unter <strong>Settings → Sweep → Output power</strong> (Einstellungen → Frequenzdurchlauf → Ausgangsleistung) die ursprüngliche Leistung ein oder kalibrieren Sie neu.</td></tr>
 <tr><td>Rotes CAL CA in Cable Analysis oder TDR</td><td>CABLOW/CABHIGH fehlt oder ist ungültig oder die Karte ist unlesbar. Führen Sie die Kabelkalibrierung durch und prüfen Sie /CalibrationAdv/.</td></tr>
@@ -984,19 +801,19 @@
 <tr><td>Kabel- oder LC-Funktion öffnet sich nicht</td><td>Prüfen Sie microSD-Karte, Lesbarkeit des Dateisystems und Kalibrierdateien in /CalibrationAdv/.</td></tr>
 <tr><td>Spezielle Kalibrierungen fehlen</td><td>Kabel- und LC-Dateien liegen in /CalibrationAdv/ und erscheinen nicht in der Hauptauswahl. Kalibrieren Sie im jeweiligen Modus neu.</td></tr>
 <tr><td>Bildschirmfoto fehlt in <strong>Files</strong> (Dateien)</td><td>Prüfen Sie Karte, freien Platz und Schreibfehler. Suchen Sie imgNN.bmp im Stammverzeichnis.</td></tr>
-<tr><td>Kein S1P/S2P in <strong>Files</strong> (Dateien)</td><td>Files zeigt nur Bildschirmfotos. Speichern Sie S1P/S2P in <strong>Profi</strong>.</td></tr>
+<tr><td>Kein S1P/S2P in <strong>Files</strong> (Dateien)</td><td>Wählen Sie S2P unter Files. Breeze-Aufzeichnungen werden unterstützt; die Unterstützung von S1P und fremden Dateiformaten ist nicht garantiert.</td></tr>
 <tr><td>PC erkennt USB-Gerät nicht</td><td>Verwenden Sie ein Datenkabel. Probieren Sie ein anderes Kabel oder einen anderen USB-Port. Wählen Sie <strong>Serial / CDC</strong> (Seriell / CDC). Windows installiert den CDC-Treiber meist automatisch. Schließen Sie andere Programme, die den Port belegen.</td></tr>
 <tr><td>Mass Storage fehlt</td><td>Karte fehlt oder ist unlesbar. Prüfen Sie bei <strong>microSD unavailable</strong> (microSD nicht verfügbar) die Karte und starten Sie das Gerät neu.</td></tr>
 <tr><td>Keine PC-Verbindung nach Wechsel zu Serial</td><td>Lassen Sie Connection für die normale PC-Steuerung auf USB. Wählen Sie Serial nur für externe serielle Hardware und verbinden Sie das Gerät erneut.</td></tr>
 <tr><td>Berührung versetzt</td><td><strong>Settings → Screen → Touch calibration</strong> (Einstellungen → Bildschirm → Touchkalibrierung) aufrufen, Touchtest durchführen und Konfiguration speichern.</td></tr>
 <tr><td>Bild steht auf dem Kopf oder ist zu dunkel</td><td>Deaktivieren Sie unter <strong>Settings → Screen</strong> (Einstellungen → Bildschirm) die Option Flip display oder ändern Sie die Helligkeit. Falls die Bedienung unmöglich ist, setzen Sie in Expert settings die globalen Einstellungen zurück.</td></tr>
-<tr><td><strong>No themes on SD</strong> (Keine Farbschemata auf SD)</td><td>/Settings/themes.ini fehlt, ist unlesbar oder nicht mit v1 kompatibel. Kopieren Sie themes.ini aus dem Release-Paket und wählen Sie <strong>Reload SD</strong> (SD neu einlesen).</td></tr>
+<tr><td><strong>No themes on SD</strong> (Keine Farbschemata auf SD)</td><td>Prüfen Sie /Settings/themes.ini und das Format v1. Kopieren Sie eine gültige Datei, schließen Sie das Farbschema-Menü und öffnen Sie es erneut.</td></tr>
 <tr><td>Änderungen der Banddatei wirkungslos</td><td>Die Bänder werden beim Start geladen. Starten Sie nach Änderungen an /Settings/bands.ini neu. Prüfen Sie die Versionszeile und das Format jedes Eintrags.</td></tr>
 <tr><td>Kalibrierdatei unlesbar</td><td>Datei beschädigt, inkompatibel oder im falschen Verzeichnis. Hauptkalibrierungen liegen in /Calibration/, spezielle Kalibrierungen in /CalibrationAdv/.</td></tr>
 <tr><td>DFU oder Update scheitert</td><td>Prüfen Sie auf H4-Modell, USB-Kabel und Anschluss. Wechseln Sie erneut in DFU und wiederholen Sie den Vorgang bei stabiler Versorgung. Beachten Sie bei der Erstinstallation das DFU-Verfahren der installierten Firmware.</td></tr>
 <tr><td>Auffällige Werte oder ungültige Kalibrierung nach Update</td><td>Prüfen Sie die Version und kalibrieren Sie neu. Neuere Versionen können ältere interne Kalibrierdaten oder Einstellungen ablehnen. Sichern Sie Kalibrierungen vor dem Update auf SD.</td></tr>
 <tr><td>Falscher Akkustand oder Uhr setzt sich zurück</td><td>Prüfen Sie Akkuspannung, VBAT offset und RTC-Einstellungen. Stellen Sie bei Bedarf die Vorgaben wieder her und speichern Sie die Konfiguration.</td></tr></table></div>
-</section>
+<div class="table"><table><tr><th>Symptom</th><th>Maßnahmen</th></tr><tr><td>CAL S21</td><td>Laden Sie eine SOLT-Kalibrierung für den Arbeitsbereich oder führen Sie diese aus.</td></tr><tr><td>No SD</td><td>Schalten Sie das Gerät aus, prüfen Sie die Karte und das Dateisystem, setzen Sie die Karte ein und schalten Sie das Gerät wieder ein.</td></tr><tr><td>Speicherplatz ---</td><td>Die Datei Cn.cal fehlt. Führen Sie eine Kalibrierung durch und speichern Sie sie in diesem Speicherplatz.</td></tr><tr><td>S2P lässt sich nicht öffnen</td><td>Prüfen Sie, ob das Breeze-Format der aktuellen Version verwendet wird. Die Unterstützung fremder Dateien ist nicht garantiert.</td></tr></table></div></section>
 <section id="s78"><h2>Pflege und Datensicherung</h2>
 <p>• Reinigen Sie das Gehäuse regelmäßig mit einem sauberen, trockenen, weichen Tuch. Schalten Sie vor dem Reinigen der SMA-Buchsen aus und leiten Sie statische Ladung ab. Kratzen Sie niemals mit Metall am Mittelkontakt.</p>
 <p>• Vermeiden Sie Feuchtigkeit, Hitze, starke Magnetfelder, Vibrationen und korrosive Umgebungen. Stellen Sie bei Arbeiten an Leistungsschaltungen sicher, dass keine Sendeleistung an die HF-Ports gelangt.</p>
@@ -1005,7 +822,7 @@
 <p>• Sichern Sie vor Updates, Kartenwechseln oder wichtigen Messungen folgende Daten.</p>
 <p>1. Die Verzeichnisse /Settings/, /Calibration/ und /CalibrationAdv/ sowie die Bildschirmfotos im Stammverzeichnis der microSD-Karte.</p>
 <p>2. Die aktuelle Firmware über <strong>Settings → Firmware → Dump Firmware</strong> (Einstellungen → Firmware → Firmware exportieren).</p>
-<p>3. Die interne Kalibrierung C0 über die SD-Speicherfunktion im Hauptkalibriermenü.</p>
+<p>3. Alle C0–C6 und benannten Kalibrierungen aus /Calibration/.</p>
 <p>• Lagern Sie das Gerät trocken bei etwa 50 % Akkuladung. Laden Sie regelmäßig nach und schützen Sie es vor Hitze.</p>
 <p>• Bestehen Probleme nach einer Konfigurationsänderung oder einem Update fort, wählen Sie unter <strong>Settings → Expert settings → Reset</strong> (Einstellungen → Experteneinstellungen → Zurücksetzen) die passende Funktion und kalibrieren Sie neu. Installieren Sie bei schweren Problemen die Firmware per DFU erneut. Prüfen Sie vor dem Zurücksetzen die Sicherung der Karte und Kalibrierdaten.</p>
 <div class="warn">Breeze wird laufend weiterentwickelt. Lesen Sie die Versionshinweise und bewahren Sie eine wiederherstellbare Kopie der bisherigen Firmware und SD-Karte auf. Sicherheit, Kompatibilität und Genauigkeit hängen von Gerät, Kalibrierstandards und Bedienung ab.</div>
@@ -1033,28 +850,18 @@
 <tr><td>LC-Messgerät</td><td>Zurück, Kalibrierung →, &gt;0&lt;, Diagramm Q / |Z|</td></tr>
 <tr><td>LC-Diagramm</td><td>Zurück, automatisch / Gesamtbereich, Sweep wiederholen, speichern</td></tr></table></div>
 </section>
-<section id="s82"><h2>Kalibriermenüs</h2>
-<div class="table"><table>
-<tr><th>Menü</th><th>Einträge</th></tr>
-<tr><td>Hauptkalibrierung</td><td>Kalibrieren, speichern, zurücksetzen, aktuelle Kalibrierung (C0 / Datei / nicht festgelegt), zurück</td></tr>
-<tr><td>Assistent für die Hauptkalibrierung</td><td>Leerlauf, Kurzschluss, Abschluss, Isolation, Durchgang, fertig, zurück</td></tr>
-<tr><td>Kalibrierung speichern</td><td>C0, auf SD speichern, zurück</td></tr>
-<tr><td>Kalibrierung laden</td><td>C0 und .cal-Dateien auf SD, vorige Seite, nächste Seite, zurück</td></tr>
-<tr><td>Assistent für die Kabelkalibrierung</td><td>Leerlauf, Kurzschluss, Abschluss, Isolation, Durchgang, fertig, zurück</td></tr>
-<tr><td>Assistent für die LC-Kalibrierung</td><td>Leerlauf, Kurzschluss, Abschluss, fertig, zurück</td></tr></table></div>
-<div class="warn">Bei Haupt- und Kabelkalibrierung ist <strong>Done</strong> (Fertig) nach allen fünf Schritten verfügbar. Für LC genügen die ersten drei. Die klassische Option zur Kalibrierung nur im RAM entfällt in Breeze.</div>
-</section>
+<section id="s82"><h2>Kalibriermenüs</h2><div class="table"><table><tr><th>Menü</th><th>Einträge</th></tr><tr><td>OSL</td><td>Open, Short, Load, Done, Back</td></tr><tr><td>SOLT</td><td>Open, Short, Load, Isoln, Thru, Done, Back</td></tr><tr><td>Kalibrierung speichern</td><td>C0–C6, Save as, Back</td></tr><tr><td>Kalibrierung laden</td><td>C0–C6, benannte .cal-Dateien, vorherige/nächste Seite, Back</td></tr><tr><td>Cable OSL Adv.</td><td>Open, Short, Load, Done, Back</td></tr><tr><td>LC OSL Adv.</td><td>Open, Short, Load, Done, Back</td></tr></table></div><p>OSL benötigt drei Schritte, SOLT fünf. Die erweiterten OSL-Kalibrierungen führen mehrere Sweeps pro Schritt durch.</p></section>
 <section id="s83"><h2>Einstellmenüs</h2>
 <div class="table"><table>
 <tr><th>Menü</th><th>Einträge</th></tr>
 <tr><td>Einstellungen</td><td>Konfiguration speichern, Bildschirm, Sweep, Farbschema, Datum und Uhrzeit, Verbindung, Version, Experteneinstellungen, Firmware, zurück</td></tr>
 <tr><td>Bildschirm</td><td>Touchkalibrierung, Touchtest, Helligkeit, Anzeige drehen, zurück</td></tr>
 <tr><td>Frequenzdurchlauf</td><td>Punktzahl, Bandbreite, Ausgangsleistung, erweiterte Transmissionskorrektur, zurück</td></tr>
-<tr><td>Farbschema</td><td>Vier Farbschemata, vorige Seite, nächste Seite, SD neu einlesen, zurück, übernehmen</td></tr>
+<tr><td>Farbschema</td><td>Vier Farbschemata, vorherige Seite, nächste Seite, Zurück, Übernehmen</td></tr>
 <tr><td>Datum und Uhrzeit</td><td>Datum einstellen, Uhrzeit einstellen, RTC-Kalibrierung, RTC 512, zurück</td></tr>
 <tr><td>Verbindung</td><td>Verbindung (USB / serielle Schnittstelle), Baudrate, zurück</td></tr>
 <tr><td>Experteneinstellungen</td><td>Schwelle, TCXO, VBAT-Korrektur, ZF-Offset, Zustand speichern, Modus, Trennzeichen, USB-Gerätekennung, zurücksetzen, Neustart im DFU-Modus, zurück</td></tr>
-<tr><td>Zurücksetzen</td><td>Hardwareeinstellungen zurücksetzen, Kalibrierung löschen, Profile zurücksetzen, Werkseinstellungen, zurück</td></tr>
+<tr><td>Zurücksetzen</td><td>Hardware-Einstellungen zurücksetzen, Kalibrierungen löschen, erweiterte Kalibrierungen löschen, Profile zurücksetzen, Werkseinstellungen, Zurück</td></tr>
 <tr><td>Firmware</td><td>Firmware exportieren, Neustart im DFU-Modus, zurück</td></tr></table></div>
 </section>
 <section id="s84"><h2>Weitere Bedienelemente</h2>
@@ -1068,7 +875,7 @@
 <tr><td>LC-Diagramm</td><td>Zurück, automatisch / Gesamtbereich, Sweep wiederholen, speichern</td></tr>
 <tr><td>Kalibrierung / Zahleneingabe</td><td>OK, abbrechen</td></tr></table></div>
 <p><strong>SWR scale</strong> (SWR-Skala) und <strong>SWR limit</strong> (SWR-Grenzwert) schalten zwischen festen Werten um. Die Taste zeigt den aktuellen Wert. Die zweite Taste unten ist in Antenna analysis mit <strong>Analysis</strong> (Analyse) belegt und wechselt zwischen OFF, Resonance, Min SWR und RES + MIN. In Frequency response ist sie mit <strong>Zoom</strong> (Vergrößerung) belegt.</p>
-</section>
+<p>Beim Anzeigen von S2P speichert Save BMP ein Bildschirmfoto; die senkrechten Skalen sind verfügbar, der Zoom ist deaktiviert. Das Skalenmenü enthält Set MIN und Set MAX.</p></section>
 <section id="s85"><h2>Englische Beschriftungen auf dem Display</h2>
 <p>Wählen Sie im Startmenü Measurements einen Modus anhand der linken Spalte. Die Tabellen erklären häufige Bedienelemente der Bildschirmfotos.</p>
 <div class="table"><table>
@@ -1095,24 +902,12 @@
 <tr><td>Plot Q / Plot |Z|</td><td>Diagramm der Güte oder des Impedanzbetrags öffnen</td></tr>
 <tr><td>Auto / Full / Redraw</td><td>Automatische Ansicht / Gesamtbereich / Sweep wiederholen</td></tr>
 <tr><td>Back / Zoom</td><td>Zurückkehren oder Vergrößerung ändern</td></tr>
-<tr><td>Save / Memory</td><td>Bildschirmfoto erstellen oder Kurvenspeicher öffnen</td></tr></table></div>
+<tr><td>Save / Memory</td><td>Im Diagramm — BMP oder S2P speichern (je nach Modus) / Kurvenspeicher öffnen</td></tr></table></div>
 <div class="warn">In einer Liste öffnet Open den gewählten Eintrag. Im Kalibriermenü steht Open für den Leerlaufstandard. In Cable Analysis bedeutet OPEN, dass das ferne Kabelende offen ist.</div>
 </section>
 <section id="s86"><h1>Anhang B. Dateien und Formate der SD-Karte</h1>
 </section>
-<section id="s87"><h2>Verzeichnisstruktur</h2>
-<div class="table"><table>
-<tr><th>Pfad</th><th>Beschreibung</th></tr>
-<tr><td>/Settings/bands.ini</td><td>Banddefinitionen beim Start.</td></tr>
-<tr><td>/Settings/cables.ini</td><td>Kabelvorgaben beim Öffnen der VF-Auswahl.</td></tr>
-<tr><td>/Settings/themes.ini</td><td>Farbschemata beim Öffnen des Farbmenüs oder beim erneuten Laden.</td></tr>
-<tr><td>/Settings/profiles.bin</td><td>Messprofile. Eine gültige Datei hat Vorrang vor den Flash-Daten.</td></tr>
-<tr><td>/Calibration/</td><td>Dateien der Hauptkalibrierung (.cal).</td></tr>
-<tr><td>/CalibrationAdv/</td><td>Kabel- und LC-Kalibrierung sowie Adapterkompensation.</td></tr>
-<tr><td>/imgNN.bmp</td><td>Breeze-Bildschirmfotos im Stammverzeichnis der Karte.</td></tr>
-<tr><td>.bin-Datei im Stammverzeichnis</td><td>Mit Dump Firmware erzeugte Firmwaredatei.</td></tr></table></div>
-<p>Breeze unterstützt FAT und exFAT. Erstellen Sie am PC auf der neuen Karte /Settings/ und kopieren Sie cables.ini und themes.ini hinein. Das Gerät erstellt bei Bedarf /Calibration/, /CalibrationAdv/ und eine Standarddatei bands.ini. Legen Sie die Karte vor dem Einschalten ein, damit die Bänder geladen werden. Starten Sie nach Änderungen neu oder laden Sie die jeweilige Datei erneut.</p>
-</section>
+<section id="s87"><h2>Verzeichnisstruktur</h2><div class="table"><table><tr><th>Pfad</th><th>Beschreibung</th></tr><tr><td>/Settings/bands.ini</td><td>Bänder, werden beim Start eingelesen.</td></tr><tr><td>/Settings/cables.ini</td><td>Kabelparameter, werden bei der VF-Auswahl eingelesen.</td></tr><tr><td>/Settings/themes.ini</td><td>Farbschemata, werden beim Öffnen des Menüs eingelesen.</td></tr><tr><td>/Settings/profiles.bin</td><td>Modusprofile (nur microSD).</td></tr><tr><td>/Calibration/C0.cal … C6.cal</td><td>Standardspeicherplätze.</td></tr><tr><td>/Calibration/*.cal</td><td>Benannte Hauptkalibrierungen.</td></tr><tr><td>/CalibrationAdv/</td><td>Erweiterte Kabel- und LC-Kalibrierungen sowie Adapterkompensation.</td></tr><tr><td>/imgNN.bmp</td><td>Bildschirmfotos.</td></tr><tr><td>/vnaNN.s2p</td><td>Touchstone mit Breeze-Metadaten.</td></tr><tr><td>/*.bin</td><td>Firmwareexport.</td></tr></table></div><p>Breeze arbeitet mit FAT oder exFAT. Erstellen Sie für eine neue Karte /Settings/ und kopieren Sie cables.ini und themes.ini dorthin. Weitere Verzeichnisse und die Standarddatei bands.ini werden bei Bedarf erstellt.</p></section>
 <section id="s88"><h2>bands.ini</h2>
 <p>Die erste Zeile muss wie folgt lauten.</p>
 <pre># Breeze bands v1</pre>
@@ -1157,16 +952,16 @@
 <p>• Fehlende Farbangaben ersetzt Breeze durch die integrierten Standardwerte. Unbekannte Schlüssel werden ignoriert.</p>
 <p>• Die Namenslänge ist begrenzt. Verwenden Sie ASCII-Buchstaben, Ziffern, Leerzeichen, Unterstriche und Bindestriche. Die Namen settings und DEFAULT sind reserviert.</p>
 <p>• Bei fehlender, fehlerhafter oder nicht unterstützter Datei kann <strong>No themes on SD</strong> (Keine Farbschemata auf SD) erscheinen oder das Gerät verwendet das eingebaute Schema. Die mitgelieferte Vorlage doc/themes.ini enthält fünf vollständige Farbschemata.</p>
-<p>• <strong>Apply</strong> (Übernehmen) speichert die Auswahl, <strong>Reload SD</strong> (SD neu einlesen) liest die Datei erneut und <strong>Back</strong> (Zurück) verwirft die Vorschau.</p>
+<p>• Apply speichert die Auswahl, Back verwirft die Vorschau. Öffnen Sie zum erneuten Einlesen der Datei das Menü erneut.</p>
 <p>• Farbschemata gelten nur für Breeze. Halten Sie die Datei klein und einfach formatiert.</p>
 <p>Alle Schlüssel, Standardwerte und fünf Paletten finden Sie in doc/themes.ini und den Farbdefinitionen im Quellcode der Firmware.</p>
-</section>
+<p>Öffnen Sie das Menü Themes nach dem Bearbeiten erneut, um die Liste zu aktualisieren. Reload SD wurde entfernt.</p></section>
 <section id="s91"><h2>Profile, Kalibrierungen und temporäre Dateien</h2>
-<p>• /Settings/profiles.bin enthält binäre Messprofile mit Frequenzen, Diagrammen, Punktzahlen, Kalibrierquellen und weiteren Optionen. Die Datei hat Vorrang vor dem internen Flash. Bearbeiten Sie sie nicht von Hand.</p>
-<p>• /Calibration/*.cal enthält die in der Hauptauswahl verfügbaren Kalibrierdateien. C0 liegt im internen Flash des Geräts.</p>
+<p>• /Settings/profiles.bin — binäre Profile mit Frequenzen, Diagrammen, Punktzahlen, Kalibrierquellen usw. Dies ist der einzige dauerhafte Speicherort der Profile. Nicht manuell bearbeiten.</p>
+<p>• /Calibration/*.cal — Hauptkalibrierungen, die über das entsprechende Lademenü verfügbar sind. C0–C6 befinden sich ebenfalls unter /Calibration/ auf der microSD-Karte.</p>
 <p>• In /CalibrationAdv/ enthalten CABLOW.CAL, CABHIGH.CAL und CABUHF.CAL die Kabelkalibrierung. LCLOW.CAL, LCHIGH.CAL, LCUHF.CAL und LCSRF.CAL enthalten die LC-Kalibrierung. LCADAPT.CAL enthält die LC-Adapterkompensation.</p>
 <p>• Beim Speichern oder Aktualisieren können im selben Ordner temporäre Dateien oder Sicherungen mit Endungen wie .TMP, .BAK, .TXN und .NEW erscheinen. Diese gehören zum Schreibvorgang. Bearbeiten Sie sie nicht und entfernen Sie währenddessen die Karte nicht.</p>
-<p>• Breeze speichert Bildschirmfotos unter imgNN.bmp im Stammverzeichnis. Delete entfernt nur das ausgewählte Bild.</p>
+<p>• Breeze benennt Bildschirmfotos im Stammverzeichnis der Karte automatisch imgNN.bmp. „Löschen“ entfernt nur die ausgewählte Datendatei.</p>
 <p>• <strong>Dump Firmware</strong> (Firmware exportieren) erstellt eine .bin-Datei im Stammverzeichnis. Das Firmware-Update verwendet eine .bin-Datei auf dem PC. Sie muss nicht auf der Karte liegen.</p>
 <p>• Verwenden Sie für eigene Datei-, Band- und Schemanamen ASCII. Andere Zeichen werden eventuell falsch angezeigt.</p>
 </section>
@@ -1191,14 +986,14 @@
 <tr><td>VF</td><td>Verkürzungsfaktor. Verhältnis der Ausbreitungsgeschwindigkeit im Medium zur Lichtgeschwindigkeit im Vakuum, oft in Prozent.</td></tr>
 <tr><td>TDR</td><td>Zeitbereichsreflektometrie. Die Transformation des S11-Frequenzgangs macht Reflexionen entlang der Leitung sichtbar.</td></tr>
 <tr><td>SRF</td><td>Eigenresonanzfrequenz. Durch parasitäre Effekte weicht das Bauteil vom idealen induktiven oder kapazitiven Verhalten ab.</td></tr>
-<tr><td>OSL</td><td>Kalibrierung mit Leerlauf, Kurzschluss und Abschlusswiderstand. LC verwendet diese drei Schritte.</td></tr>
-<tr><td>SOLT</td><td>Kalibrierung mit Kurzschluss, Leerlauf, Abschluss und Durchgang. Breeze misst zusätzlich die Isolation. Damit umfasst die Hauptkalibrierung fünf Schritte.</td></tr>
+<tr><td>OSL</td><td>Kalibrierung mit Offen, Kurzschluss und Last. Drei Schritte der S11-Hauptkalibrierung und der erweiterten Einportkalibrierungen.</td></tr>
+<tr><td>SOLT</td><td>Offen, Kurzschluss, Last und Durchverbindung. Breeze erfordert zusätzlich die Isolation. Insgesamt fünf Schritte für die vollständige S21-Kalibrierung.</td></tr>
 <tr><td>Isolation</td><td>Kalibrierschritt zur Messung des Übersprechens zwischen den Ports.</td></tr>
 <tr><td>Durchgang</td><td>Kalibrierschritt mit direkter Verbindung beider Ports.</td></tr>
 <tr><td>Bezugsebene</td><td>Anschlussstelle der Kalibrierstandards. Messleitungen, Adapter und Halterungen können sie verschieben.</td></tr>
 <tr><td>Interpolierte Kalibrierung</td><td>Innerhalb der Kalibriergrenzen interpoliert das Gerät bei abweichendem Bereich oder anderer Punktzahl die Koeffizienten.</td></tr>
 <tr><td>CAL PWR</td><td>Die Ausgangsleistung weicht von der gespeicherten Kalibrierleistung ab.</td></tr>
-<tr><td>C0</td><td>Einziger interner Speicherplatz für die Hauptkalibrierung in Breeze.</td></tr>
+<tr><td>C0</td><td>Der erste von sieben Speicherplätzen für die Hauptkalibrierung auf der microSD-Karte.</td></tr>
 <tr><td>Messprofil</td><td>Gespeicherter Bereich, Diagramm, Punktzahl, Kalibrierquelle und weitere Einstellungen eines Messmodus.</td></tr>
 <tr><td>ZF-Bandbreite</td><td>Bandbreite der Zwischenfrequenz. Eine kleinere Bandbreite mindert das Rauschen und verlangsamt den Sweep.</td></tr>
 <tr><td>Enhanced Response</td><td>Erweiterte Korrektur für S21.</td></tr>
@@ -1209,34 +1004,34 @@
 <section id="s95"><h2>Bedienung und Anzeige</h2>
 <p>• Tippen Sie Menüs, Tasten, Kurven und Listenzeilen an. Bewegen Sie Markierung oder Marker mit dem Wippschalter und drücken Sie zum Bestätigen. Im TDR wechselt langes Drücken zwischen Marker und unteren Tasten.</p>
 <p>• M1 wird meist manuell gesetzt. M2 markiert automatisch SWR-Minimum, maximale Güte, minimales |Z| oder stärkste TDR-Reflexion. In Antenna Tune zeigt Gelb das Ziel und Weiß das SWR-Minimum.</p>
-<p>• <strong>Save</strong> (Speichern) erstellt in der Messansicht ein BMP und speichert im Hauptkalibriermenü eine Kalibrierung. <strong>Dump Firmware</strong> (Firmware exportieren) sichert die Firmware.</p>
+<p>• <strong>Save</strong> (Speichern) speichert auf einem Breeze-Messbildschirm je nach Modus BMP oder S2P und im Menü der Hauptkalibrierung die Kalibrierung. <strong>Dump Firmware</strong> (Firmware exportieren) schreibt das Firmwareabbild.</p>
 <p>• <strong>Memory</strong> (Kurvenspeicher) hält eine Kurve für die laufende Sitzung im RAM. <strong>Save</strong> (Speichern) schreibt ein Bildschirmfoto auf die Karte.</p>
 <p>• Der Kalibrierstatus oben zeigt die Übereinstimmung der geladenen Kalibrierung mit den Einstellungen. Prüfen Sie ihn nach Änderungen an Modus, Frequenzgrenzen, Punktzahl oder Leistung.</p>
 <p>• Die Beschriftung 2:1 bandwidth folgt dem SWR-Grenzwert. Je nach Bauteil erscheint <strong>Plot Q</strong> (Güte anzeigen) oder <strong>Plot |Z|</strong> (Impedanzbetrag anzeigen). <strong>Auto</strong> (Automatisch) und <strong>Full</strong> (Gesamtbereich) bezeichnen die aktuelle Ansicht.</p>
-<p>• Klassische Kalibrierung, Kurvendarstellung und S1P/S2P-Export in <strong>Profi</strong> ändern die Anzeigelogik von Breeze nicht. Breeze prüft weiterhin alle fünf Schritte der Hauptkalibrierung.</p>
+<p>• Klassische Kalibrierung, Kurven und S1P/S2P-Speicherung in <strong>Profi</strong> ändern die spezialisierte Breeze-Anzeige nicht. Für S11 genügt OSL; S21 erfordert SOLT mit allen fünf Schritten.</p>
 </section>
 <section id="s96"><h2>Unterschiede zur klassischen Oberfläche</h2>
 <div class="table"><table>
 <tr><th>Merkmal</th><th>Breeze</th><th>Profi (klassisch)</th></tr>
 <tr><td>Startbildschirm</td><td>Neun berührungsempfindliche Tasten</td><td>Klassische Menüs und Kurven</td></tr>
-<tr><td>Hauptkalibrierung</td><td>Alle fünf SOLT-Schritte einschließlich Isolation</td><td>Klassische Ein- oder Zweitorkalibrierung</td></tr>
-<tr><td>Interne Speicherplätze</td><td>Nur C0</td><td>Klassische Speicher- und Ladefunktionen</td></tr>
+<tr><td>Hauptkalibrierung</td><td>OSL für S11; SOLT mit Isolation für S21</td><td>Klassische Ein- oder Zweitorkalibrierung</td></tr>
+<tr><td>Kalibrierspeicherplätze</td><td>C0–C6 auf der microSD-Karte</td><td>Dieselben C0–C6 auf der microSD-Karte</td></tr>
 <tr><td>Kabel / LC</td><td>Automatisches Laden aus /CalibrationAdv/</td><td>Keine speziellen Breeze-Ansichten</td></tr>
-<tr><td>Daten speichern</td><td><strong>Save</strong> (Speichern) erstellt ein BMP</td><td>SD-Menü speichert S1P/S2P</td></tr>
+<tr><td>Daten speichern</td><td><strong>Save</strong> (Speichern) speichert je nach Modus BMP oder S2P</td><td>SD-Menü speichert S1P/S2P</td></tr>
 <tr><td>Farbschemata</td><td>Breeze-Farbschemata von SD</td><td>Ursprüngliche Darstellung</td></tr>
 <tr><td>Bands / range</td><td>Bandwahl und prozentuale Erweiterung</td><td>Klassisches Stimulus-Menü</td></tr>
 <tr><td>Expansion</td><td>Prozentsatz der absoluten Grenzfrequenzen, unabhängig von der Bandbreite</td><td>Entfällt</td></tr></table></div>
 </section>
 <section id="s97"><h2>Dokumentation, Quellen und Lizenzen</h2>
-<p>Handbuchversion 1.1 beschreibt den NanoVNA-H4 mit Breeze 0.9.0-0066. Die Basisfirmware ist NanoVNA-H 1.2.50.</p>
+<p>Handbuchversion 1.2 für NanoVNA-H4 mit Breeze 0.9.6-0107. Die Basis-Firmware ist NanoVNA-H 1.2.50.</p>
 <p>Beschreibungen, Arbeitsbereiche und Grenzen beruhen auf der Breeze-Projektdokumentation. Informationen zur NanoVNA-H-Hardware und zur klassischen Bedienung finden Sie im ursprünglichen NanoVNA-Handbuch.</p>
 <p>• Breeze-Projekt — <a href="https://github.com/ozzysv/NanoVNA-H4-Breeze" rel="noopener" target="_blank">https://github.com/ozzysv/NanoVNA-H4-Breeze</a></p>
 <p>• Projektseite und interaktive Demo — <a href="https://ozzysv.github.io/NanoVNA-H4-Breeze/" rel="noopener" target="_blank">https://ozzysv.github.io/NanoVNA-H4-Breeze/</a></p>
-<p>• Die Abbildungen umfassen Bildschirmfotos des NanoVNA-H4, Bilder aus der Breeze-Projektgalerie und Ansichten aus dem Simulator tools/sim für Version 0.9.0-0066. Einige Menüs wurden dort mit dem Code der Bedienoberfläche nachgebildet. Messwerte dienen der Veranschaulichung.</p>
+<p>• Abbildungen — Bildschirmfotos des NanoVNA-H4, die Galerie des Breeze-Repositorys und der Simulator tools/sim der Version 0.9.6-0107. Einige Menüs wurden im Simulator anhand des Oberflächencodes nachgebildet. Die Beispiele dienen der Veranschaulichung.</p>
 <p>• Breeze und NanoVNA werden unter der GNU General Public License (GPL) vertrieben.</p>
 <p>Breeze ist ein Gemeinschaftsprojekt. Firmware und Handbuch sind inoffizielle NanoVNA-Ressourcen. Das Handbuch wird ohne ausdrückliche oder stillschweigende Gewähr bereitgestellt.</p>
 <div class="warn">Bei Abweichungen beachten Sie die Geräteanzeige und die Versionshinweise der installierten Firmware. Melden Sie Fehler und Verbesserungsvorschläge im Projektarchiv auf GitHub.</div>
-</section>
+<p>Projekt unterstützen: <a href="https://buymeacoffee.com/ozzysv">buymeacoffee.com/ozzysv</a>.</p></section>
 <section id="s98"><h2>Original und Urheberrecht</h2>
 <p>Die ukrainische Vorlage dieser deutschen Ausgabe ist eine Übersetzung des Breeze-Benutzerhandbuchs (Version 1.0 vom 20.12.2026) der chinesischen NanoVNA-H4-Breeze-Community. In der ukrainischen Ausgabe wurden englischsprachige Bildschirmfotos verwendet, technische Erläuterungen präzisiert und eine Tastenübersicht ergänzt.</p>
 <p>• Originalhandbuch — <a href="https://github.com/hugen79/NanoVNA-H4-Breeze" rel="noopener" target="_blank">https://github.com/hugen79/NanoVNA-H4-Breeze</a></p>
