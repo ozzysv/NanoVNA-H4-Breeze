@@ -9,6 +9,8 @@ dist=Path('dist')
 guide=Path('guide')
 edition_number=(guide/'version.txt').read_text().strip()
 assert re.fullmatch(r'\d+(\.\d+)+',edition_number)
+editions={'uk':(guide/'version-uk.txt').read_text().strip(),'en':edition_number,'de':edition_number}
+firmwares={'uk':'0.9.6-0107','en':'0.9.0-0066','de':'0.9.0-0066'}
 (dist/'pdf').mkdir(parents=True,exist_ok=True)
 books={}
 files=sorted((guide/'images').glob('*.png'))
@@ -35,14 +37,15 @@ def structure(book):
 
 for lang in ('uk','en','de'):
     books[lang]=read_book(lang)
-assert structure(books['uk'])==structure(books['en'])==structure(books['de']), 'Check section and image alignment'
+assert structure(books['en'])==structure(books['de']), 'Check EN/DE alignment'
+assert [[(s['ch'],s['main']) for s in books[l]] for l in ('en','de')]==[[(s['ch'],s['main']) for s in books['uk']]]*2, 'Check chapter and section alignment'
 assert len(books['uk'])>=99, 'Check demo help links'
 (dist/'index.html').write_text(Path('index.html').read_text().replace('@VERSION@',edition_number))
 shutil.copy2('demo-data.js',dist/'demo-data.js')
 shutil.copytree('demo-assets',dist/'demo-assets',dirs_exist_ok=True)
 shutil.copy2('themes.ini',dist/'themes.ini')
 shutil.copytree(guide/'images',dist/'images',dirs_exist_ok=True)
-payload=dict(books=books,pictures=['images/'+f.name for f in files])
+payload=dict(books=books,editions=editions,firmware=firmwares,pictures=['images/'+f.name for f in files])
 (dist/'guide.js').write_text('window.breezeGuide='+json.dumps(payload,ensure_ascii=False)+';\n')
 css="""
 @page{size:A4;margin:21mm 18mm 22mm;
@@ -81,10 +84,11 @@ def render(lang):
  if lang=='de':
     name,device,version,fw,edition,toc=('Benutzerhandbuch','Vektorieller Netzwerkanalysator','Handbuchversion','Firmwareversion','DEUTSCHE AUSGABE','Inhalt')
     style=css.replace('PAGE','Seite').replace(' OF ',' von ')
+ style=style.replace("0.9.0-0066",firmwares[lang])
  out=f"""<html lang="{lang}"><meta charset="utf-8"><title>NanoVNA-H4 Breeze • {name} @VERSION@</title><style>{style}</style>
  <header><a href="#toc">Breeze / @VERSION@  •  {toc}</a></header>
  <div class="cover"><b>Breeze • {name}</b><span style="font-size:15pt">NanoVNA-H4 · {device}</span>
- <div><strong style="font-size:16pt">{version} @VERSION@</strong><br>{fw} 0.9.0-0066<br><small>ozzysv/NanoVNA-H4-Breeze · STM32F303</small></div><strong>{edition}</strong></div>
+ <div><strong style="font-size:16pt">{version} @VERSION@</strong><br>{fw} {firmwares[lang]}<br><small>ozzysv/NanoVNA-H4-Breeze · STM32F303</small></div><strong>{edition}</strong></div>
  <nav id="toc"><h1>{toc}</h1>"""
  body=''
  for i,sec in enumerate(books[lang]):
@@ -106,7 +110,7 @@ def render(lang):
     table.insert(0,head)
   body+=f'<{h} id="s{i}">{title}</{h}>'+str(soup)
  dest=dist/'pdf'/('Breeze-H4-'+('UA' if ua else lang.upper())+'.pdf')
- HTML(string=(out+'</nav>'+body+'</html>').replace('@VERSION@',edition_number)).write_pdf(dest)
+ HTML(string=(out+'</nav>'+body+'</html>').replace('@VERSION@',editions[lang])).write_pdf(dest)
  return dest
 
 def check(lang,path):

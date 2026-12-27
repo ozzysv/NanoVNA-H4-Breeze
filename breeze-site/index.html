@@ -386,7 +386,7 @@ document.onvisibilitychange=()=>{if(document.hidden&&playing)stop()};languageUI(
 <script src="./guide.js"></script>
 <script>
 (()=>{
-const {books,pictures}=window.breezeGuide, host=document.getElementById('manualHost'),root=host.attachShadow({mode:'open'}),q=s=>root.querySelector(s),demo=document.querySelector('main'),oldTitle=document.title;
+const {books,pictures,editions,firmware}=window.breezeGuide, host=document.getElementById('manualHost'),root=host.attachShadow({mode:'open'}),q=s=>root.querySelector(s),demo=document.querySelector('main'),oldTitle=document.title;
 root.innerHTML=`<style>
 *{box-sizing:border-box} :host{position:fixed;inset:0;z-index:500;background:#09131f;color:#eaf1fa;font:16px/1.58 Arial,sans-serif;--a:#87d9ff;--line:#25394c}button,input{font:inherit;color:inherit}button,a{cursor:pointer}button{background:none;border:0;padding:0}a{color:var(--a);text-decoration:none}a:hover,button:hover{color:white;text-decoration:underline}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--a)}
 header{height:66px;background:#0d1926;display:flex;align-items:center;padding:0 3vw;gap:18px;border-bottom:1px solid var(--line)}header strong{font-size:19px;color:var(--a)}header small{color:#a7bcd1}#pdf{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-weight:bold;font-size:14px;white-space:nowrap}#pdf[aria-busy=true]{opacity:.65}@media(max-width:640px){#pdf span{display:none}}@media(max-width:370px){header #toc,header #exit,header #langs button{padding:6px 6px}header #pdf{font-size:12px;gap:2px}}#langs{display:flex;padding:3px;border-radius:9px;background:#07101b}#langs button,#exit,#toc{font-size:14px;padding:6px 12px;border-radius:6px}#langs .active{background:#205476;color:#fff}#exit,#toc{border:1px solid #37516b}#toc{display:none}
@@ -415,11 +415,11 @@ function openPage(){
  q('dialog').close();closeMenu();q('input').value='';q('input').placeholder=tr('Search the guide…','Пошук у посібнику…');q('#exit').textContent=tr('← Demo','← Демо');q('#toc').textContent=tr('☰ Contents','☰ Зміст');const pdf=q('#pdf'),filename='Breeze-H4-'+(lang==='uk'?'UA':lang.toUpperCase())+'.pdf';
  pdf.href='./pdf/'+filename;
  pdf.download=filename;pdf.title=tr('Download PDF','Завантажити PDF');pdf.setAttribute('aria-label',pdf.title);q('#pdf span').textContent=tr('Download','Завантажити');
- q('small').textContent=tr('User guide','Посібник користувача')+' @VERSION@   /   NanoVNA-H4';
+ q('small').textContent=tr('User guide','Посібник користувача')+' '+editions[lang]+'   /   NanoVNA-H4';
  root.querySelectorAll('[data-lang]').forEach(x=>x.classList.toggle('active',x.dataset.lang===lang));
  const ch=book()[idx].ch,heads=book().map((s,i)=>s.main?i:-1).filter(i=>i>=0);
  document.title=book()[idx].title+' · Breeze';
- q('.paper').innerHTML='<div class="meta">NANOVNA-H4    /    0.9.0-0066    /    '+tr('GUIDE','ПОСІБНИК')+' @VERSION@</div>'+book().map((s,i)=>s.ch===ch?'<section id="s'+i+'"><h'+(s.main?1:2)+'></h'+(s.main?1:2)+'>'+s.html+'</section>':'').join('')+'<footer>'+[ch-1,ch+1].map((k,j)=>k<0||k>=heads.length?'<span></span>':'<a href="'+href(heads[k])+'">'+(j?'':'← ')+book()[heads[k]].title+(j?' →':'')+'</a>').join('')+'</footer>';
+ q('.paper').innerHTML='<div class="meta">NANOVNA-H4    /    '+firmware[lang]+'    /    '+tr('GUIDE','ПОСІБНИК')+' '+editions[lang]+'</div>'+book().map((s,i)=>s.ch===ch?'<section id="s'+i+'"><h'+(s.main?1:2)+'></h'+(s.main?1:2)+'>'+s.html+'</section>':'').join('')+'<footer>'+[ch-1,ch+1].map((k,j)=>k<0||k>=heads.length?'<span></span>':'<a href="'+href(heads[k])+'">'+(j?'':'← ')+book()[heads[k]].title+(j?' →':'')+'</a>').join('')+'</footer>';
  root.querySelectorAll('section').forEach(x=>x.firstChild.textContent=book()[+x.id.slice(1)].title);
  root.querySelectorAll('.shot').forEach(x=>{x.querySelector('img').src=pictures[x.dataset.shot];x.onclick=()=>{q('dialog img').src=pictures[x.dataset.shot];q('dialog').showModal()}});
  list();q('article').scrollTop=0;if(!book()[idx].main)q('#s'+idx).scrollIntoView({block:'start'});startY=q('article').scrollTop;q('article').focus({preventScroll:true});
