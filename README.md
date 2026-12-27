@@ -341,10 +341,4 @@ Breeze is a free and open-source firmware project. If you find it useful and wou
 
 [☕ Buy me a coffee](https://buymeacoffee.com/ozzysv)
 
-You can also open **Settings → Version → Buy me a coffee** on the analyzer and scan the QR code. Thank you for your support and feedback!
-
-| About | Support Breeze |
-| :---: | :---: |
-| ![Breeze About screen](doc/breeze/about-0107.png) | ![Support Breeze QR code](doc/breeze/support-breeze.png) |
-
 73, ozzy.sv
