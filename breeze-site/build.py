@@ -9,8 +9,8 @@ dist=Path('dist')
 guide=Path('guide')
 edition_number=(guide/'version.txt').read_text().strip()
 assert re.fullmatch(r'\d+(\.\d+)+',edition_number)
-editions={'uk':(guide/'version-uk.txt').read_text().strip(),'en':edition_number,'de':edition_number}
-firmwares={'uk':'0.9.6-0107','en':'0.9.0-0066','de':'0.9.0-0066'}
+editions={'uk':(guide/'version-uk.txt').read_text().strip(),'en':'1.2','de':edition_number}
+firmwares={'uk':'0.9.6-0107','en':'0.9.6-0107','de':'0.9.0-0066'}
 (dist/'pdf').mkdir(parents=True,exist_ok=True)
 books={}
 files=sorted((guide/'images').glob('*.png'))
@@ -37,7 +37,7 @@ def structure(book):
 
 for lang in ('uk','en','de'):
     books[lang]=read_book(lang)
-assert structure(books['en'])==structure(books['de']), 'Check EN/DE alignment'
+assert structure(books['uk'])==structure(books['en']), 'Check UK/EN alignment'
 assert [[(s['ch'],s['main']) for s in books[l]] for l in ('en','de')]==[[(s['ch'],s['main']) for s in books['uk']]]*2, 'Check chapter and section alignment'
 assert len(books['uk'])>=99, 'Check demo help links'
 (dist/'index.html').write_text(Path('index.html').read_text().replace('@VERSION@',edition_number))
