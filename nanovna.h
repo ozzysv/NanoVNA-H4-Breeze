@@ -1433,8 +1433,13 @@ int caldata_save_only(uint32_t id);
 int caldata_recall_only(uint32_t id);
 int load_calibration_only(uint32_t id);
 bool ui_native_calibration_mode(void);
+void breeze_cal_sync(bool selected);
+void cal_slot_scan(freq_t bounds[][2],bool native,uint8_t *terms);
+void cal_slot_bind(uint32_t id);
+bool cal_slot_matches(void);
 void ui_calibration_source_clear(void);
 pixel_t ui_sweep_progress_color(bool clear);
+bool ui_cal_progress(unsigned done,unsigned points);
 #endif
 const properties_t *get_properties(uint32_t id);
 
@@ -1449,7 +1454,7 @@ void clear_all_config_prop_data(void);
 #if defined(LCD_480x320) && defined(__VNA_MEASURE_MODULE__) && defined(__USE_SD_CARD__)
 typedef enum {
   BREEZE_RESET_SETTINGS, BREEZE_RESET_CALIBRATION,
-  BREEZE_RESET_PROFILES, BREEZE_RESET_FACTORY
+  BREEZE_RESET_ADV, BREEZE_RESET_PROFILES, BREEZE_RESET_FACTORY
 } breeze_reset_scope_t;
 bool breeze_reset_storage(breeze_reset_scope_t scope);
 #endif

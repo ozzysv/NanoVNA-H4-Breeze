@@ -151,7 +151,15 @@ repeat:
   if (f_open(fs_file, filename, FA_READ) != FR_OK) return;
   //  START_PROFILE;
   const char *error = load(fs_file, &fno, keypad_mode);
-  f_close(fs_file);
+  FRESULT closed=f_close(fs_file);
+#ifdef H4_GRID_MENU
+  if(!profi_active && keypad_mode==FMT_S2P_FILE){
+    if(closed!=FR_OK)error="Read error";
+    if(!error){file_view_open();return;} // the renderer may now reuse spi_buffer
+  }
+#else
+  (void)closed;
+#endif
   //  STOP_PROFILE;
   // Check, need continue load next or previous file
   bool need_continue = file_opt[keypad_mode].opt & FILE_OPT_CONTINUE;
@@ -283,6 +291,12 @@ static void browser_key_press(int key) {
         browser_draw_page(current_page);
         return;
       }
+#ifdef H4_GRID_MENU
+      if(!profi_active && keypad_mode==FMT_S2P_FILE){
+        if(file_view)return; // loaded, now owned by the selected graph
+        browser_draw_page(current_page);return; // retry after a load error
+      }
+#endif
       ui_mode_normal(); // Exit
     break;
   }

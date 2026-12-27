@@ -1058,6 +1058,7 @@ static void load_settings(void) {
   if (config_recall() == 0 && VNA_MODE(VNA_MODE_BACKUP)) {       // Config loaded ok and need restore backup if enabled
     backup_0 bk = {.v = get_backup_data32(0)};
     if (bk.v != 0) {                                             // if backup data valid
+#ifndef NANOVNA_F303
       if (bk.id < SAVEAREA_MAX && caldata_recall(bk.id) == 0) {  // Slot valid and Load ok
         sweep_points = bk.points;                                // Restore settings depend from calibration data
         frequency0 = get_backup_data32(1);
@@ -1065,15 +1066,22 @@ static void load_settings(void) {
         var_freq   = get_backup_data32(3);
       } else
         caldata_recall(0);
+#endif
       // Here need restore settings not depend from cal data
       config._brightness = bk.brightness;
       lever_mode         = bk.leveler;
       config._vna_mode   = get_backup_data32(4) | (1<<VNA_MODE_BACKUP); // refresh backup settings
       set_bandwidth(bk.bw);
-    } else
+    }
+#ifndef NANOVNA_F303
+    else
       caldata_recall(0);   // Try load 0 slot
   } else
     caldata_recall(0);   // Try load 0 slot
+#else
+  }
+  caldata_recall(NO_SAVE_SLOT); // SPI is not initialized yet.
+#endif
   update_frequencies();
 #ifdef __VNA_MEASURE_MODULE__
   plot_set_measure_mode(current_props._measure);
@@ -1083,12 +1091,17 @@ static void load_settings(void) {
 static void load_settings(void) {
   load_default_properties();
   config_recall();
+#ifdef NANOVNA_F303
+  load_properties(NO_SAVE_SLOT);
+#else
   load_properties(0);
+#endif
 }
 #endif
 
 int load_properties(uint32_t id) {
   int r = caldata_recall(id);
+  if (r) return r;
   update_frequencies();
 #ifdef __VNA_MEASURE_MODULE__
   plot_set_measure_mode(current_props._measure);
@@ -1229,6 +1242,9 @@ static bool sweep(bool break_on_operation, uint16_t mask)
   // Wait some time for stable power
   int st_delay = DELAY_SWEEP_START;
   int bar_start = 0;
+#if defined(LCD_480x320) && defined(__VNA_MEASURE_MODULE__) && defined(__USE_SD_CARD__)
+  const bool tile_progress=!break_on_operation && ui_cal_progress(0,0);
+#endif
 #ifdef NANOVNA_F303
   const bool show_bar = !ui_tune_active(); // Tune owns the entire LCD, including y=0.
 #else
@@ -1294,6 +1310,12 @@ static bool sweep(bool break_on_operation, uint16_t mask)
     if (operation_requested && break_on_operation) break;
     st_delay = 0;
     // Display SPI made noise on measurement (can see in CW mode), use reduced update
+#if defined(LCD_480x320) && defined(__VNA_MEASURE_MODULE__) && defined(__USE_SD_CARD__)
+    if(tile_progress) {
+      ui_cal_progress(p_sweep+1,sweep_points);
+      continue;
+    }
+#endif
     if (show_bar && config._bandwidth >= BANDWIDTH_100){
       int current_bar =  (p_sweep * WIDTH)/(sweep_points-1);
       if (current_bar - bar_start > 0){
@@ -1659,6 +1681,7 @@ update_frequencies(void)
 #if defined(LCD_480x320) && defined(__VNA_MEASURE_MODULE__) && defined(__USE_SD_CARD__)
 int load_calibration_only(uint32_t id) {
   int r = caldata_recall_only(id);
+  if (!r) breeze_cal_sync(true);
   if (r == 0) {
     RESET_SWEEP;
     sweep_mode |= SWEEP_ONCE;
@@ -1955,9 +1978,9 @@ cal_collect(uint16_t type)
   if (type >= ARRAY_COUNT(calibration_set)) return;
 #if defined(LCD_480x320) && defined(__VNA_MEASURE_MODULE__) && defined(__USE_SD_CARD__)
   // Collecting a standard changes the coefficients, so a saved source is no
-  // longer authoritative. Keep the native Profi slot behavior unchanged.
+  // longer authoritative in either Breeze or Profi.
   ui_calibration_source_clear();
-  if (!ui_native_calibration_mode()) lastsaveid=NO_SAVE_SLOT;
+  lastsaveid=NO_SAVE_SLOT;
 #endif
 
   // reset old calibration if frequency range/points not some
@@ -2153,6 +2176,7 @@ VNA_SHELL_FUNCTION(cmd_cal)
       cal_status &= ~CALSTAT_APPLY;
       return;
     case 8:
+      lastsaveid=NO_SAVE_SLOT;
       cal_status = 0;
 #if defined(LCD_480x320) && defined(__VNA_MEASURE_MODULE__) && defined(__USE_SD_CARD__)
       ui_calibration_source_clear();
@@ -2166,6 +2190,10 @@ VNA_SHELL_FUNCTION(cmd_cal)
 
 VNA_SHELL_FUNCTION(cmd_save)
 {
+#if SAVEAREA_MAX == 0
+  (void)argc;(void)argv;
+  shell_printf("No calibration slots" VNA_SHELL_NEWLINE_STR);
+#else
   uint32_t id;
   if (argc == 1 && (id = my_atoui(argv[0])) < SAVEAREA_MAX) {
 #if defined(LCD_480x320) && defined(__VNA_MEASURE_MODULE__) && defined(__USE_SD_CARD__)
@@ -2178,10 +2206,15 @@ VNA_SHELL_FUNCTION(cmd_save)
     return;
   }
   shell_printf("usage: %s 0..%d" VNA_SHELL_NEWLINE_STR, "save", SAVEAREA_MAX-1);
+#endif
 }
 
 VNA_SHELL_FUNCTION(cmd_recall)
 {
+#if SAVEAREA_MAX == 0
+  (void)argc;(void)argv;
+  shell_printf("No calibration slots" VNA_SHELL_NEWLINE_STR);
+#else
   uint32_t id;
   if (argc == 1 && (id = my_atoui(argv[0])) < SAVEAREA_MAX) {
 #if defined(LCD_480x320) && defined(__VNA_MEASURE_MODULE__) && defined(__USE_SD_CARD__)
@@ -2193,6 +2226,7 @@ VNA_SHELL_FUNCTION(cmd_recall)
     return;
   }
   shell_printf("usage: %s 0..%d" VNA_SHELL_NEWLINE_STR, "recall", SAVEAREA_MAX-1);
+#endif
 }
 
 static const char * const trc_channel_name[] = {

@@ -41,19 +41,16 @@ static bool theme_read_preview(const char *name) {
   if (breeze_usb_storage_active()) return false;
   lcd_bulk_finish();
   bool ok=false;
-  char disk_name[BREEZE_THEME_NAME];
   if (f_mount(fs_volume,"",1)==FR_OK &&
       f_open(fs_file,THEME_FILE,FA_OPEN_EXISTING|FA_READ)==FR_OK) {
-    if (name) ok=breeze_theme_read_named(theme_sd_read,theme_sd_rewind,NULL,(char *)spi_buffer,
-                                        &theme_candidate,name)==THEME_OK;
-    else ok=breeze_theme_read(theme_sd_read,theme_sd_rewind,NULL,(char *)spi_buffer,
-                              &theme_candidate,disk_name)==THEME_OK;
+    ok=breeze_theme_read_named(theme_sd_read,theme_sd_rewind,NULL,(char *)spi_buffer,
+                               &theme_candidate,name)==THEME_OK;
     if (f_close(fs_file)!=FR_OK) ok=false;
   }
   f_mount(NULL,"",0);
   if (ok) {
     breeze_theme=theme_candidate;
-    memmove(theme_preview_name,name?name:disk_name,strlen(name?name:disk_name)+1);
+    strcpy(theme_preview_name,name);
     menu_invalidate_display();
   }
   return ok;
@@ -137,7 +134,7 @@ static unsigned theme_tile_state(const menuitem_t *m) {
   if (!*name) return 0;
   return !strcmp(name,theme_preview_name)?2:1;
 }
-enum {THEME_PREV,THEME_NEXT,THEME_RELOAD,THEME_BACK,THEME_APPLY};
+enum {THEME_PREV,THEME_NEXT,THEME_BACK,THEME_APPLY};
 static UI_FUNCTION_CALLBACK(menu_theme_action_cb) {
   switch(data) {
     case THEME_PREV:
@@ -149,13 +146,6 @@ static UI_FUNCTION_CALLBACK(menu_theme_action_cb) {
       menu_invalidate_display();
       break;
     }
-    case THEME_RELOAD:
-      // Reread the catalogue and active palette from the SD file.
-      // Keep the original in theme_saved so Back remains a true cancel.
-      if (!theme_read_page(0) || !theme_read_preview(NULL))
-        ui_message_box("Theme reload","Select a theme on SD",1500);
-      menu_invalidate_display();
-      break;
     case THEME_BACK:
       theme_menu_cancel(); menu_move_back(false); break;
     case THEME_APPLY:
@@ -171,14 +161,13 @@ static UI_FUNCTION_CALLBACK(menu_theme_action_cb) {
       menu_move_back(false); menu_invalidate_display(); break;
   }
 }
-static const menuitem_t menu_theme[10]={
+static const menuitem_t menu_theme[9]={
   {MT_ADV_CALLBACK,0,"Theme",menu_theme_item_acb},
   {MT_ADV_CALLBACK,1,"Theme",menu_theme_item_acb},
   {MT_ADV_CALLBACK,2,"Theme",menu_theme_item_acb},
   {MT_ADV_CALLBACK,3,"Theme",menu_theme_item_acb},
   {MT_CALLBACK,THEME_PREV,"Previous",menu_theme_action_cb},
   {MT_CALLBACK,THEME_NEXT,"Next page",menu_theme_action_cb},
-  {MT_CALLBACK,THEME_RELOAD,"Reload SD",menu_theme_action_cb},
   {MT_CALLBACK,THEME_BACK,"Back",menu_theme_action_cb},
   {MT_CALLBACK,THEME_APPLY,"Apply",menu_theme_action_cb},
   {MT_NEXT,0,NULL,NULL}

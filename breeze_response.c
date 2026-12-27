@@ -2,6 +2,10 @@
 #include <string.h>
 #include <math.h>
 
+// Favor flash size for sweep setup and analysis. Keep per-point lookup at -O2.
+#pragma GCC push_options
+#pragma GCC optimize ("Os")
+
 static bool valid_sweep(const breeze_response_sweep_t *s) {
   return s->range.start < s->range.stop && s->points >= 2 &&
          s->points <= BR_POINTS_MAX && s->graph < BR_GRAPH_TOTAL;
@@ -237,6 +241,7 @@ void breeze_response_analyze_antenna(breeze_response_workspace_t *w,
     out->min.swr=(1.0f+rho)*(1.0f+rho)/(1.0f-best);
   }
 }
+#pragma GCC pop_options
 bool breeze_response_memory_at(const breeze_response_workspace_t *w,uint32_t f,
                                float *value) {
   const breeze_response_sweep_t *s=&w->stored;
@@ -270,6 +275,8 @@ bool breeze_response_memory_at(const breeze_response_workspace_t *w,uint32_t f,
   } else *value=(1.0f-t)*a+t*b;
   return true;
 }
+#pragma GCC push_options
+#pragma GCC optimize ("Os")
 bool breeze_response_zoom_range(h4_range_t base,uint32_t center,unsigned zoom,
                                 h4_range_t *out) {
   if (!out || base.start>=base.stop || (zoom!=1 && zoom!=2 && zoom!=4)) return false;
@@ -319,13 +326,14 @@ static float nice_step(float v) {
   return decade*(f<=1.00001f?1.0f:f<=2.00001f?2.0f:f<=2.50001f?2.5f:f<=3.00001f?3.0f:f<=4.00001f?4.0f:f<=5.00001f?5.0f:f<=6.00001f?6.0f:f<=8.00001f?8.0f:10.0f);
 }
 void breeze_response_scale_reset(breeze_response_workspace_t *w,unsigned c) {
-  if(c>=2) return;
+  if(c>=2 || (w->manual_scale & (1u<<c))) return;
   unsigned kind=breeze_response_kind(w->live.graph,c);
   float lo,hi,span;axis_defaults(kind,&lo,&hi,&span);
   w->axis[c]=(breeze_response_axis_t){lo,hi,0,false};
 }
 bool breeze_response_scale_update(breeze_response_workspace_t *w,unsigned c,unsigned policy) {
   if(c>=2) return false;
+  if(w->manual_scale & (1u<<c)){w->axis[c].valid=true;return false;}
   unsigned kind=breeze_response_kind(w->live.graph,c);
   float dlo,dhi,minspan;axis_defaults(kind,&dlo,&dhi,&minspan);
   float lo=dlo,hi=dhi, mn=BR_AXIS_LIMIT,mx=-BR_AXIS_LIMIT;
@@ -382,6 +390,7 @@ bool breeze_response_scale_update(breeze_response_workspace_t *w,unsigned c,unsi
   bool changed=!a->valid || lo!=a->lo || hi!=a->hi;
   *a=(breeze_response_axis_t){lo,hi,0,true};return changed;
 }
+#pragma GCC pop_options
 bool breeze_response_clip(const breeze_response_axis_t *axis,float *x0,float *a,float *x1,float *b) {
   if(!finite_value(*a)||!finite_value(*b)) return false;
   float lo=axis->lo,hi=axis->hi;
@@ -398,6 +407,8 @@ bool breeze_response_clip(const breeze_response_axis_t *axis,float *x0,float *a,
 
 #include "breeze_cable_adaptive.h"
 
+#pragma GCC push_options
+#pragma GCC optimize ("Os")
 static bool adaptive_read(breeze_cable_read_fn read,void *ctx,unsigned band,uint32_t hz,
                           float s[2],uint16_t *samples) {
   ++*samples;
@@ -491,3 +502,4 @@ bool breeze_cable_adaptive(breeze_cable_read_fn read,void *ctx,bool measure_vf,
     fa=fb;a[0]=b[0];a[1]=b[1];
   }
 }
+#pragma GCC pop_options

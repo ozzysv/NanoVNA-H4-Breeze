@@ -28,7 +28,7 @@ head=r'''
 #define CALSTAT_ES 32
 #define CALSTAT_ER 64
 #define CALSTAT_ET 128
-#define SAVEAREA_MAX 1
+#define SAVEAREA_MAX 7
 #define __USE_BACKUP__ 1
 #define NO_SAVE_SLOT 65535
 #define SWEEP_POINTS_MAX 401
@@ -100,7 +100,19 @@ static const properties_t *get_properties(uint32_t id){return id<SAVEAREA_MAX&&s
 #define s21_offset current_props._s21_offset
 static uint16_t lastsaveid=NO_SAVE_SLOT;
 static char cal_source_name[33];
-static void ui_calibration_source_clear(void){cal_source_name[0]=0;}
+static unsigned missing_slot;
+static void ui_calibration_source_clear(void){cal_source_name[0]=0;missing_slot=0;}
+static bool cal_slot_matches(void){
+ const properties_t *p=get_properties(lastsaveid);
+ return p&&!memcmp(p->_cal_data,cal_data,sizeof cal_data);
+}
+static void attach_cal(unsigned id);
+static int caldata_recall_only(unsigned id){
+ if(!get_properties(id)) return 1;
+ unsigned enh=cal_status&CALSTAT_ENHANCED_RESPONSE;
+ attach_cal(id);cal_status=(cal_status&~CALSTAT_ENHANCED_RESPONSE)|enh;
+ ui_calibration_source_clear();return 0;
+}
 static freq_t start=100000,stop=900000000;
 static uint16_t sweep_points=401,props_mode;
 static uint8_t velocity_factor=66,sweep_mode=SWEEP_ENABLE,smooth_factor;
@@ -115,6 +127,7 @@ static void ui_mode_normal(void){}
 static void breeze_show_launcher(void){menu_now=menu_top;menu_current_level=0;}
 static void menu_invalidate_display(void){}
 static void plot_cache_set_native(bool native){(void)native;}
+static uint8_t file_view;
 static void mode_disk_save(bool force);
 static void mode_disk_write(bool force);
 static void set_power(uint8_t p){current_props._power=p;}
@@ -153,13 +166,13 @@ head+=enums+'\nstatic const struct {float scale_unit,refpos;} trace_info_list[30
 # Real RTC global-only update; native update is mocked to verify its call order.
 native=(root/'main.c').read_text()
 head+=part(s,'static H4_UI_CCM_ZERO uint16_t breeze_cal_saved_points;', 'bool ui_native_calibration_mode(void)')
-head+=part(s,'static bool breeze_cal_complete(void) {','static unsigned breeze_cal_state(void)')
+head+='static h4_mode_id mode_active;\n'+part(s,'static bool breeze_osl(void) {','static unsigned breeze_cal_state(void)')
 head+=part(native,'// backup_0 bitfield','void update_backup_data(void)')
 head+=part(native,'void update_backup_global_data(uint16_t measurement_mask)', '\n#endif')
 # Exclude menu definitions (the test provides stand-ins), but compile the actual callbacks.
 adapter=part(s,'static H4_UI_CCM_INIT h4_mode_id mode_active','// UI-only limits')
 adapter=adapter.replace('static const menuitem_t menu_swr[], menu_response[], menu_mode_actions[], menu_mode_cable_actions[], menu_mode_loss_actions[], menu_mode_tdr_actions[], menu_profi[];','')
-# Fake two Flash pages; run the production adapter and codec.
+# Exercise the SD adapter without any Flash symbols.
 head+=r'''
 #include "mode_store.h"
 #define SWEEP_POINTS_MIN 21
@@ -167,12 +180,6 @@ head+=r'''
 #define MAX_TRACE_TYPE 30
 #define MS_END 13
 #define MEASURE_END 8
-#define FLASH_PAGESIZE 2048u
-#define BREEZE_PROFILE_FLASH_SIZE 4096u
-static union {h4_store_record record; uint8_t bytes[FLASH_PAGESIZE];} pages[2];
-#define BREEZE_PROFILE_FLASH_ADDR ((uintptr_t)&pages[0])
-static unsigned write_count;
-static bool fail_write;
 static unsigned save_errors;
 static unsigned sd_errors;
 static void ui_message_box(const char *header,const char *text,uint32_t delay){
@@ -181,47 +188,61 @@ static void ui_message_box(const char *header,const char *text,uint32_t delay){
 // Fake FatFs objects share the end of the actual-sized SPI workspace.
 typedef unsigned UINT;
 typedef enum {FR_OK,FR_NO_FILE,FR_NOT_READY,FR_DISK_ERR,FR_DENIED,FR_NO_PATH} FRESULT;
-enum {FA_OPEN_EXISTING=0,FA_READ=1,FA_WRITE=2,FA_CREATE_ALWAYS=8};
+enum {FA_OPEN_EXISTING=0,FA_READ=1,FA_WRITE=2,FA_CREATE_NEW=4};
 typedef struct {uint8_t bytes[600];} FATFS;
 typedef struct {uint8_t bytes[600];} FIL;
 static uint32_t spi_buffer[1024];
 #define fs_volume ((FATFS*)((uint8_t*)spi_buffer+sizeof(spi_buffer)-sizeof(FATFS)))
 #define fs_file ((FIL*)((uint8_t*)fs_volume-sizeof(FIL)))
-static union {h4_store_record record;uint8_t bytes[2048];} sd_file;
-static bool sd_present,sd_exists,sd_mounted,sd_open,sd_read_error,sd_write_error,sd_close_error,sd_mount_error,sd_usb;
-static unsigned sd_length,sd_writes,sd_deletes;
+typedef struct {union {h4_store_record record;uint8_t bytes[2048];};unsigned length;bool exists;} mockfile;
+static mockfile files[3],*opened;
+#define sd_file files[0]
+#define sd_exists files[0].exists
+static bool sd_present,sd_mounted,sd_open,sd_read_error,sd_write_error,sd_close_error,sd_mount_error,sd_usb,short_write,short_read,rename_error;
+static unsigned sd_writes;
+static mockfile *file_at(const char *p){
+ if(!strcmp(p,"/Settings/profiles.bin"))return files;
+ if(!strcmp(p,"/Settings/profiles.tmp"))return files+1;
+ assert(!strcmp(p,"/Settings/profiles.bak"));return files+2;
+}
 static bool breeze_usb_storage_active(void){return sd_usb;}
 static FRESULT f_mount(FATFS *fs,const char *path,int opt){
  (void)path;(void)opt;assert(!sd_open);sd_mounted=fs&&sd_present&&!sd_mount_error;
  return !fs?FR_OK:sd_mount_error?FR_DISK_ERR:sd_present?FR_OK:FR_NOT_READY;
 }
 static FRESULT f_open(FIL *f,const char *name,int flags){
- assert(f==fs_file&&sd_mounted&&!sd_open&&!strcmp(name,"/Settings/profiles.bin"));
- if(flags&FA_CREATE_ALWAYS){if(sd_write_error)return FR_DENIED;sd_exists=true;sd_length=0;}
- else if(!sd_exists)return FR_NO_FILE;
+ assert(f==fs_file&&sd_mounted&&!sd_open);
+ opened=file_at(name);
+ if(flags&FA_CREATE_NEW){if(sd_write_error||opened->exists)return FR_DENIED;opened->exists=true;opened->length=0;}
+ else if(!opened->exists)return FR_NO_FILE;
  sd_open=true;return FR_OK;
 }
-static unsigned f_size(FIL *f){assert(f==fs_file&&sd_open);return sd_length;}
+static unsigned f_size(FIL *f){assert(f==fs_file&&sd_open);return opened->length;}
 static FRESULT f_read(FIL *f,void *buf,UINT size,UINT *n){
  assert(f==fs_file&&sd_open&&(uintptr_t)buf>=(uintptr_t)spi_buffer&&(uintptr_t)buf+size<=(uintptr_t)fs_file);
  if(sd_read_error){*n=0;return FR_DISK_ERR;}
- *n=size<sd_length?size:sd_length;memcpy(buf,sd_file.bytes,*n);return FR_OK;
+ *n=short_read?size-1:size;assert(*n<=opened->length);memcpy(buf,opened->bytes,*n);return FR_OK;
 }
 static FRESULT f_write(FIL *f,const void *buf,UINT size,UINT *n){
  assert(f==fs_file&&sd_open&&size<=sizeof(sd_file)&&(uintptr_t)buf>=(uintptr_t)spi_buffer&&(uintptr_t)buf+size<=(uintptr_t)fs_file);
- ++sd_writes;*n=size;sd_length=size;memcpy(sd_file.bytes,buf,size);return FR_OK;
+ ++sd_writes;*n=short_write?size-1:size;opened->length=*n;memcpy(opened->bytes,buf,*n);return FR_OK;
 }
-static FRESULT f_close(FIL *f){assert(f==fs_file&&sd_open);sd_open=false;return sd_close_error?FR_DISK_ERR:FR_OK;}
+static FRESULT f_close(FIL *f){assert(f==fs_file&&sd_open);sd_open=false;return sd_close_error&&opened==files+1?FR_DISK_ERR:FR_OK;}
 static FRESULT f_mkdir(const char *p){assert(sd_mounted&&!strcmp(p,"/Settings"));return FR_OK;}
-static FRESULT f_unlink(const char *name){assert(sd_mounted&&!sd_open&&!strcmp(name,"/Settings/profiles.bin"));if(!sd_exists)return FR_NO_FILE;if(sd_write_error)return FR_DENIED;++sd_deletes;sd_exists=false;sd_length=0;return FR_OK;}
-static void lcd_bulk_finish(void){}
-static void flash_program_half_word_buffer(uint16_t *dst,uint16_t *src,uint16_t n){
- assert((void*)dst==(void*)&pages[0]||(void*)dst==(void*)&pages[1]);
- assert(n<=FLASH_PAGESIZE);++write_count;memset(dst,0xff,FLASH_PAGESIZE);
- memcpy(dst,src,fail_write?n/2:n);
+static FRESULT f_unlink(const char *name){
+ assert(sd_mounted&&!sd_open);mockfile *f=file_at(name);
+ if(!f->exists)return FR_NO_FILE;
+ if(sd_write_error)return FR_DENIED;
+ f->exists=false;return FR_OK;
 }
+static FRESULT f_rename(const char *a,const char *b){
+ assert(sd_mounted&&!sd_open);mockfile *from=file_at(a),*to=file_at(b);
+ if(!from->exists||to->exists||(rename_error&&from==files+1))return FR_DENIED;
+ *to=*from;from->exists=false;return FR_OK;
+}
+static void lcd_bulk_finish(void){}
 '''
-storage=part(s,'// Flash profiles are written only by explicit Apply or Plot','// The native root')
+storage=part(s,'// SD-only profiles.','// The native root')
 # Test actual graph-button and Apply callbacks; the LCD is not emulated.
 setup_callbacks=r'''
 typedef struct {char label[32];union {float f;} p1;int icon,bg;} button_t;
@@ -370,30 +391,30 @@ static void load_then_select(h4_mode_id id){
  menu_mode_open_cb(id);
 }
 static void storage_check(void){
- memset(pages,0xff,sizeof(pages));
+ sd_present=false;
  uint32_t previous=start;mode_disk_load();assert(start==previous&&save_errors==0);
- mode_disk_save(true);assert(h4_store_valid(&pages[0].record,&mode_disk_limits)&&write_count==1);
- unsigned w=write_count;mode_disk_save(false);assert(write_count==w);
- mode_disk_save(true);assert(write_count==w);
- set_marker_index(0,5);mode_disk_save(true);assert(write_count==w);
- menu_mode_open_cb(H4_MODE_MULTI);mode_disk_save(true);assert(write_count==w);
- menu_mode_open_cb(H4_MODE_SWR);mode_disk_save(true);assert(write_count==w);
- set_sweep_range(7000000,7100000);mode_disk_save(false);assert(write_count==w);
- mode_disk_save(true);assert(write_count==w+1&&h4_store_valid(&pages[1].record,&mode_disk_limits));
- assert(pages[1].record.active==H4_MODE_NONE);
+ sd_present=true;mode_disk_save(true);assert(h4_store_valid(&sd_file.record,&mode_disk_limits)&&sd_writes==1);
+ unsigned w=sd_writes;mode_disk_save(false);assert(sd_writes==w);
+ mode_disk_save(true);assert(sd_writes==w);
+ set_marker_index(0,5);mode_disk_save(true);assert(sd_writes==w);
+ menu_mode_open_cb(H4_MODE_MULTI);mode_disk_save(true);assert(sd_writes==w);
+ menu_mode_open_cb(H4_MODE_SWR);mode_disk_save(true);assert(sd_writes==w);
+ set_sweep_range(7000000,7100000);mode_disk_save(false);assert(sd_writes==w);
+ mode_disk_save(true);assert(sd_writes==w+1&&h4_store_valid(&sd_file.record,&mode_disk_limits));
+ assert(sd_file.record.active==H4_MODE_NONE);
  // A previously saved mode must not replace the live boot range.
- h4_store_pack(&pages[1].record,pages[1].record.sequence,mode_band_hash(),H4_MODE_SWR);
- assert(pages[1].record.active==H4_MODE_SWR);
+ h4_store_pack(&sd_file.record,sd_file.record.sequence,mode_band_hash(),H4_MODE_SWR);
+ assert(sd_file.record.active==H4_MODE_SWR);
  set_sweep_range(3500000,3800000);mode_disk_load();
  assert(mode_active==H4_MODE_NONE && start==3500000 && stop==3800000);
  menu_mode_open_cb(H4_MODE_SWR);assert(mode_active==H4_MODE_SWR&&start==7000000&&stop==7100000);
  assert(h4_mode_range_for(H4_MODE_MULTI)->range.start==14000000&&h4_mode_range_for(H4_MODE_PROFI)->range.start==433000000);
  h4_mode_range_for(H4_MODE_PROFI)->range.start=12345678;
  load_then_select(H4_MODE_SWR);assert(h4_mode_range_for(H4_MODE_PROFI)->range.start==12345678);
- fail_write=true;set_sweep_range(1800000,2000000);mode_disk_save(true);fail_write=false;
- assert(save_errors==1);
+ sd_write_error=true;set_sweep_range(1800000,2000000);mode_disk_save(true);sd_write_error=false;
+ assert(sd_errors>=1);
  load_then_select(H4_MODE_SWR);assert(start==7000000&&stop==7100000);
- menu_profi_open_cb(0);w=write_count;mode_disk_save(true);mode_disk_load();assert(write_count==w&&profi_active);
+ menu_profi_open_cb(0);w=sd_writes;mode_disk_save(true);mode_disk_load();assert(sd_writes==w&&profi_active);
  menu_profi_back_cb(0);mode_active=H4_MODE_NONE;load_then_select(H4_MODE_SWR);assert(!profi_active&&stop==7100000);
  // Independent selected-band masks survive the same boot loader.
  menu_mode_open_cb(H4_MODE_SWR);
@@ -411,45 +432,35 @@ static void storage_check(void){
  mode_active=H4_MODE_NONE;load_then_select(H4_MODE_MULTI);
  assert(mode_active==H4_MODE_MULTI&&band_last_mask==((1u<<1)|(1u<<5))&&band_visibility.applied);
  menu_mode_open_cb(H4_MODE_SWR);assert(band_last_mask==(1u<<3)&&start==7000000&&stop==7200000&&!band_visibility.applied);
- puts("Profile Flash adapter: changed-only Apply/Plot saves, A/B, independent band masks, interrupted write, independent Profi: PASS");
+ puts("Profile SD adapter: changed-only Apply/Plot saves, independent band masks, interrupted write, independent Profi: PASS");
 }
-static void hybrid_check(void){
- // Last valid Flash profile is the fallback; a new SD is seeded from it.
- const h4_store_record *flash=h4_store_latest(&pages[0].record,&pages[1].record,&mode_disk_limits);
- assert(flash);h4_store_record fallback=*flash;unsigned w=write_count;
- sd_present=true;mode_disk_load();assert(sd_exists&&sd_writes==1&&write_count==w&&!sd_mounted);
- assert(!memcmp(&fallback,&sd_file.record,sizeof(fallback)));
- // Changed settings write only SD, and unchanged Apply/Plot does not write.
- menu_mode_open_cb(H4_MODE_SWR);band_applied=false;set_sweep_range(10000000,10100000);
- mode_disk_save(true);assert(sd_writes==2&&write_count==w);
+static void sd_only_check(void){
+ set_sweep_range(10000000,10100000);mode_disk_save(true);
  assert(h4_store_valid(&sd_file.record,&mode_disk_limits));
- mode_disk_save(true);assert(sd_writes==2&&write_count==w);
- // SD remains authoritative even when the Flash fallback later gets a newer sequence.
- sd_present=false;set_sweep_range(28000000,29000000);mode_disk_save(true);assert(write_count==w+1);
+ unsigned sw=sd_writes;mode_disk_save(true);assert(sd_writes==sw);
+ h4_store_record old=sd_file.record;
+ bool *faults[]={&sd_mount_error,&sd_write_error,&sd_read_error,&sd_close_error,&short_write,&short_read,&rename_error};
+ for(unsigned i=0;i<sizeof faults/sizeof faults[0];i++){
+  unsigned e=sd_errors;*faults[i]=true;
+  set_sweep_range(28000000,29000000);mode_disk_save(true);
+  assert(sd_errors==e+1&&!sd_mounted&&!sd_open&&sd_exists&&!memcmp(&old,&sd_file.record,sizeof old));
+  *faults[i]=false;
+ }
+ sd_present=false;unsigned e=sd_errors;mode_disk_save(true);
+ assert(sd_errors==e+1&&!mode_sd_reset()&&start==28000000);
  sd_present=true;load_then_select(H4_MODE_SWR);assert(start==10000000&&stop==10100000);
- w=write_count;unsigned d=sd_deletes,sw=sd_writes;
- // A version mismatch is replaced by the newest Flash profile, without migration.
- sd_file.record.version++;load_then_select(H4_MODE_SWR);assert(start==28000000&&stop==29000000);
- assert(sd_deletes==d+1&&sd_writes==sw+1&&write_count==w);
- assert(h4_store_valid(&sd_file.record,&mode_disk_limits));
- // CRC damage and truncated file are also replaced, but read errors never delete files.
- sd_file.record.checksum^=1;load_then_select(H4_MODE_SWR);assert(sd_deletes==d+2&&sd_writes==sw+2);
- sd_length=12;load_then_select(H4_MODE_SWR);assert(sd_deletes==d+3&&sd_writes==sw+3);
- d=sd_deletes;sw=sd_writes;sd_read_error=true;load_then_select(H4_MODE_SWR);assert(start==28000000&&sd_deletes==d&&sd_writes==sw);
- set_sweep_range(7000000,7100000);mode_disk_save(true);assert(write_count==w+1&&sd_deletes==d&&sd_writes==sw&&sd_errors==1);
- sd_read_error=false;load_then_select(H4_MODE_SWR);assert(start==28000000); // valid SD wins by policy
- // If SD write fails, Flash fallback is still available without the card.
- sd_write_error=true;set_sweep_range(3500000,3800000);mode_disk_save(true);assert(write_count==w+2&&sd_errors==2);
- sd_write_error=false;sd_present=false;load_then_select(H4_MODE_SWR);assert(start==3500000&&stop==3800000);
- // USB MSC owns the SD workspace; neither load nor save may access it.
- sd_present=true;sd_usb=true;w=write_count;mode_disk_save(true);mode_disk_load();assert(write_count==w&&sd_writes==sw&&!mode_sd_reset());sd_usb=false;
- // Reset removes only the profile file; absent card/file is harmless.
- assert(mode_sd_reset()&&!sd_exists);assert(mode_sd_reset());sd_present=false;assert(mode_sd_reset());
- // Empty Flash and missing SD profile create a valid default record (no migration).
- memset(pages,0xff,sizeof pages);for(unsigned i=0;i<H4_MODE_PROFI;++i){h4_mode_defaults(h4_mode_range_for(i));memset(h4_mode_view_for(i),0,sizeof(h4_mode_view));}
- mode_active=H4_MODE_NONE;sd_present=true;mode_disk_load();assert(sd_exists&&h4_store_valid(&sd_file.record,&mode_disk_limits)&&sd_file.record.active==H4_MODE_NONE);
- assert(write_count==w&&!sd_mounted&&!sd_open);
- puts("Hybrid SD/Flash profiles: SD priority, changed-only writes, Flash seeding, invalid files, I/O fallback, MSC isolation, reset: PASS");
+ files[2]=files[0];sd_exists=false;load_then_select(H4_MODE_SWR);
+ assert(sd_exists&&!files[2].exists&&start==10000000);
+ sd_usb=true;sw=sd_writes;mode_disk_save(true);mode_disk_load();
+ assert(sd_writes==sw&&!mode_sd_reset());sd_usb=false;
+ sd_file.record.version++;mode_disk_load();assert(h4_store_valid(&sd_file.record,&mode_disk_limits));
+ sd_file.record.checksum^=1;mode_disk_load();assert(h4_store_valid(&sd_file.record,&mode_disk_limits));
+ sd_file.length=12;mode_disk_load();assert(h4_store_valid(&sd_file.record,&mode_disk_limits));
+ assert(mode_sd_reset()&&!sd_exists&&!files[1].exists&&!files[2].exists);assert(mode_sd_reset());
+ for(unsigned i=0;i<H4_MODE_PROFI;++i){h4_mode_defaults(h4_mode_range_for(i));memset(h4_mode_view_for(i),0,sizeof(h4_mode_view));}
+ mode_active=H4_MODE_NONE;mode_disk_load();assert(sd_exists&&h4_store_valid(&sd_file.record,&mode_disk_limits)&&sd_file.record.active==H4_MODE_NONE);
+ assert(!sd_mounted&&!sd_open);
+ puts("SD-only profiles: short I/O, missing card, rollback, recovery, reset, MSC isolation: PASS");
 }
 static void response_profile_check(void){
  // The previously disabled Response profile uses existing descriptors and
@@ -503,7 +514,7 @@ static void response_profile_check(void){
 
 static void antenna_profile_check(void){
  // The former R/X slot is reused in place. No record or native-profile growth.
- assert(H4_MODE_ANTENNA_ANALYSIS==4 && sizeof(h4_store_record)==1720);
+ assert(H4_MODE_ANTENNA_ANALYSIS==4 && sizeof(h4_store_record)==1752);
  menu_mode_open_cb(H4_MODE_ANTENNA_ANALYSIS);
  assert(mode_active==H4_MODE_ANTENNA_ANALYSIS && menu_now==menu_response);
  assert(antenna_graph()==0 && trace[0].type==TRC_R && trace[1].type==TRC_X);
@@ -592,11 +603,11 @@ static void cable_profile_check(void){
  assert(r->swr_scale==1&&r->swr_limit==1&&velocity_factor==82&&r->expansion==5&&real_cable_len==12.5f);
  mode_active=H4_MODE_NONE;load_then_select(H4_MODE_CABLE);
  assert(mode_active==H4_MODE_CABLE&&r->swr_scale==1&&r->swr_limit==1&&velocity_factor==82&&r->expansion==5&&real_cable_len==12.5f);
- assert(current_props._measure==MEASURE_NONE&&sizeof(h4_store_record)==1720);
+ assert(current_props._measure==MEASURE_NONE&&sizeof(h4_store_record)==1752);
  puts("Cable Analysis: defaults, selector persistence, SD reload, native measurement disabled: PASS");
 }
 static void loss_profile_check(void){
- assert(H4_MODE_CABLE_LOSS==2 && sizeof(h4_store_record)==1720);
+ assert(H4_MODE_CABLE_LOSS==2 && sizeof(h4_store_record)==1752);
  menu_mode_open_cb(H4_MODE_CABLE_LOSS);
  h4_mode_range *r=h4_mode_range_for(H4_MODE_CABLE_LOSS);
  assert(mode_active==H4_MODE_CABLE_LOSS && menu_now==menu_mode_loss_actions && !band_visibility.applied);
@@ -631,7 +642,7 @@ static void tdr_profile_check(void){
  menu_mode_open_cb(H4_MODE_CABLE);assert(velocity_factor==82 && c->expansion==5);
  menu_mode_open_cb(H4_MODE_TDR);assert(r->cable_len==50 && r->swr_scale==2 && velocity_factor==82 && r->expansion==3);
  mode_disk_save(true);mode_active=H4_MODE_NONE;load_then_select(H4_MODE_TDR);
- assert(mode_active==H4_MODE_TDR && r->cable_len==50 && r->swr_scale==2 && r->expansion==3 && sizeof(h4_store_record)==1720);
+ assert(mode_active==H4_MODE_TDR && r->cable_len==50 && r->swr_scale==2 && r->expansion==3 && sizeof(h4_store_record)==1752);
  puts("Cable TDR profile: six ranges, three windows, fractional VF, independent mode and SD reload: PASS");
 }
 static void cable_cal_slot_restore_check(void){
@@ -658,12 +669,24 @@ static void cable_cal_slot_restore_check(void){
  r->range.stop=9000000;assert(mode_apply(H4_MODE_SWR));assert(!(cal_status&CALSTAT_APPLY));
  r->range.stop=7100000;slots[0]._cal_status&=~CALSTAT_EX;
  assert(mode_apply(H4_MODE_SWR));assert(!(cal_status&CALSTAT_APPLY));
+ // OSL stored with native Apply cleared must reactivate only for reflection.
+ slots[0]._cal_status=CALSTAT_ED|CALSTAT_ES|CALSTAT_ER;
+ mode_active=H4_MODE_NONE;menu_mode_open_cb(H4_MODE_SWR);
+ assert(lastsaveid==0 && (cal_status&CALSTAT_APPLY));
+ mode_active=H4_MODE_RESPONSE;breeze_cal_sync(true);assert(!(cal_status&CALSTAT_APPLY));
+ mode_active=H4_MODE_SWR;breeze_cal_sync(true);assert(cal_status&CALSTAT_APPLY);
  // Native Profi Apply preference remains independent.
  save_cal(0,6000000,8000000,1,7.25f);
  h4_mode_range native=*r;native.cal_options=0;native.power=1;
  mode_restore_cal(&native,true);assert(!(cal_status&CALSTAT_APPLY));
  native.cal_options=H4_PROFILE_CAL_APPLY;
  mode_restore_cal(&native,true);assert(cal_status&CALSTAT_APPLY);
+ mode_active=H4_MODE_NONE;
+ r->cal_slot=2;slot_present[2]=false;menu_mode_open_cb(H4_MODE_SWR);
+ assert(missing_slot==3&&lastsaveid==NO_SAVE_SLOT&&!(cal_status&CALSTAT_APPLY));
+ mode_save();assert(r->cal_slot==2);
+ save_cal(2,6000000,8000000,1,77.0f);menu_mode_open_cb(H4_MODE_SWR);
+ assert(!missing_slot&&lastsaveid==2&&cal_data[0][0][0]==77.0f&&(cal_status&CALSTAT_APPLY));
  puts("Selected full calibration: temporary mismatch recovery, Cable TDR / Analysis transitions, range bounds, incomplete SOLT and Profi preference: PASS");
 }
 int main(void){
@@ -694,8 +717,8 @@ int main(void){
   breeze_sweep_write(bytes,(breeze_sweep_settings){301,511,power==4?255:power,0});
   g=breeze_sweep_read(bytes);assert(g.points==301&&g.bandwidth==511&&g.power==(power==4?255:power)&&!g.enhanced);
  }
- profiles_check();storage_check();hybrid_check();response_profile_check();antenna_profile_check();cable_profile_check();tdr_profile_check();cable_cal_slot_restore_check();
- printf("Profiles: range=%zu B, view=%zu B, live plus Flash staging=%zu B\n",sizeof(h4_mode_range),sizeof(h4_mode_view),H4_MODE_COUNT*(sizeof(h4_mode_range)+sizeof(h4_mode_view))+sizeof(h4_store_record));
+ profiles_check();storage_check();sd_only_check();response_profile_check();antenna_profile_check();cable_profile_check();tdr_profile_check();cable_cal_slot_restore_check();
+ printf("Profiles: range=%zu B, view=%zu B, live plus SD staging=%zu B\n",sizeof(h4_mode_range),sizeof(h4_mode_view),H4_MODE_COUNT*(sizeof(h4_mode_range)+sizeof(h4_mode_view))+sizeof(h4_store_record)+sizeof h4_manual);
  return 0;
 }
 '''

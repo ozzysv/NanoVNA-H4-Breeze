@@ -239,7 +239,10 @@ static __attribute__((noinline)) void lc_refresh(void) {
   bool closed=cable_sd_close(&lc_reader_sd);
   if(!closed||lc_disk_error)ok=false;
   cable_cal_unmount();breeze_measure_sd_finish();
-  if(lc_reader_sd.cancelled && closed && !lc_disk_error){
+  // RF sampling can be interrupted before the SD reader sees the event.
+  if((lc_reader_sd.cancelled && closed && !lc_disk_error) ||
+     (ok && meter.plot && !meter.ready && operation_requested)){
+    if(meter.plot)meter.q_pending=true;
     // A lever/touch interruption is not evidence that the OSL is invalid.
     // The pending checksums are not published until all LC bands pass.
     if(!meter.cal && confirmed){meter.cal=true;meter.mask=mask;}

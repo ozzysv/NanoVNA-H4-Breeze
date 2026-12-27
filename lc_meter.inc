@@ -262,7 +262,7 @@ static void lc_action(unsigned i) {
   if(i==0){breeze_show_launcher();return;}
   if(i==1){
     if(!cable_cal_begin()){
-      ui_message_box("LC Calibration","Check microSD",1500);lc_enter(0);return;
+      ui_message_box("LC OSL Adv.","Check microSD",1500);lc_enter(0);return;
     }
     ui_mode=UI_MENU;menu_push_submenu(menu_cable_calibration);selection=0;
     menu_invalidate_display();menu_draw(-1);return;
@@ -323,6 +323,7 @@ static __attribute__((noinline)) bool lc_frame(void) {
   if(meter.plot){
     if(meter.q_pending){
       meter.q_pending=false;lc_refresh();
+      if(meter.q_pending)return true; // Keep Scanning visible until input is handled.
       cable_sd_header=meter.cal;
       grid_fill(0,31,480,250,AT_BG);
       if(meter.ready){

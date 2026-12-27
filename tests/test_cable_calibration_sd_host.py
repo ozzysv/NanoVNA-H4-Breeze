@@ -62,7 +62,7 @@ static FRESULT f_read(void *f,void *dst,unsigned n,unsigned *got){(void)f;assert
   memcpy(dst,files[active].data+pos,n);pos+=n;*got=n;return FR_OK;}
 static FRESULT f_write(void *f,const void *src,unsigned n,unsigned *got){(void)f;assert(active>=0&&(flags&FA_WRITE)&&pos+n<=27000);if(fault())return FR_DISK_ERR;if(short_write&&n)--n;memcpy(files[active].data+pos,src,n);pos+=n;if(pos>files[active].len)files[active].len=pos;*got=n;return FR_OK;}
 static unsigned si5351_get_harmonic_lvl(uint32_t f){(void)f;return 0;}
-static unsigned device,lc_samples;
+static unsigned device,lc_samples,interrupt_sample;
 static bool breeze_zero_test;
 static bool breeze_measure_sd_s11(freq_t hz,float terms[CAL_TYPE_COUNT][2],float out[2],bool first){
   (void)first;assert(hz>=50000 && hz<=900000000);assert(lc_active && terms[ETERM_ER][0]!=0);
@@ -73,6 +73,7 @@ static bool breeze_measure_sd_s11(freq_t hz,float terms[CAL_TYPE_COUNT][2],float
     assert(b<4 && hz==edge[b]+(j%401)*((edge[b+1]-edge[b])/400));
   }
   lc_samples++;
+  if(lc_samples==interrupt_sample)operation_requested=1;
   if(device==5){out[0]=out[1]=0;return true;}
   if(device==6){out[0]=(lc_samples&1)?1:-1;out[1]=0;return true;}
   double complex z=.015+I*6.28318530718*hz*(device==7?15e-9:1e-9);
@@ -101,7 +102,7 @@ static bool breeze_measure_sd_standard(freq_t start,freq_t stop,unsigned channel
     b=sweeps%4;
     assert(start==edge[b] && stop==edge[b+1]);
   }else assert(start==cable_cal_start(b)&&stop==cable_cal_stop(b));
-  assert(channel==(standard==CAL_THRU||standard==CAL_ISOLN));++sweeps;
+  assert(channel==0&&standard<3);++sweeps;
   if(fail_sweep)return false;
   for(unsigned i=0;i<SWEEP_POINTS_MAX;++i)raw(standard,b,i,measured[channel][i]);
   return true;
@@ -127,25 +128,25 @@ static void ui_message_box(const char *h,const char *t,unsigned delay){assert(h&
 static void lc_enter(uint16_t data){(void)data;assert(menu_level==1);menu_level=0;}
 #include "cable_calibration_menu.inc"
 static void check_idle(void){assert(!mounted&&active<0);assert(!memcmp(&current_props,&snapshot,sizeof snapshot));assert(config._bandwidth==99);}
-static void collect_all(void){for(standard=0;standard<CAL_TYPE_COUNT;++standard)assert(cable_cal_collect(standard));}
+static void collect_all(void){for(standard=0;standard<3;++standard)assert(cable_cal_collect(standard));}
 static void expect_set(void){
   for(unsigned b=0;b<BR_CABLE_SD_BANDS;++b){properties_t p;assert(files[b].exists&&files[b].len==sizeof p);memcpy(&p,files[b].data,sizeof p);
     assert(p.magic==PROPERTIES_MAGIC&&p._cal_frequency0==cable_cal_start(b)&&p._cal_frequency1==cable_cal_stop(b));
     assert(p._cal_sweep_points==SWEEP_POINTS_MAX&&p._cal_power==current_props._power&&p._cal_load_r==50);
     assert(p.checksum==caldata_checksum_update(0,&p,offsetof(properties_t,checksum)));
-    assert(p._cal_status==(CALSTAT_APPLY|CALSTAT_ED|CALSTAT_ES|CALSTAT_ER|CALSTAT_ET|CALSTAT_EX));
+    assert(p._cal_status==(CALSTAT_APPLY|CALSTAT_ED|CALSTAT_ES|CALSTAT_ER));
     for(unsigned i=0;i<SWEEP_POINTS_MAX;++i){
-      // Independent complex reference: Es=(O+S-2Ed)/(O-S), Er=-(1+Es)(S-Ed), Et=1/(T-Ex).
-      float a[5][2];for(unsigned t=0;t<5;++t)raw(t,b,i,a[t]);
-      double complex ed=a[0][0]+I*a[0][1],o=a[1][0]+I*a[1][1],s=a[2][0]+I*a[2][1],t=a[3][0]+I*a[3][1],ex=a[4][0]+I*a[4][1];
-      double complex es=(o+s-2*ed)/(o-s),er=-(1+es)*(s-ed),et=1/(t-ex),want[]={ed,es,er,et,ex};
+      // Independent complex reference: Es=(O+S-2Ed)/(O-S), Er=-(1+Es)(S-Ed).
+      float a[3][2];for(unsigned t=0;t<3;++t)raw(t,b,i,a[t]);
+      double complex ed=a[0][0]+I*a[0][1],o=a[1][0]+I*a[1][1],s=a[2][0]+I*a[2][1];
+      double complex es=(o+s-2*ed)/(o-s),er=-(1+es)*(s-ed),want[]={ed,es,er,0,0};
       for(unsigned k=0;k<5;++k){assert(fabs(p._cal_data[k][i][0]-creal(want[k]))<2e-6);assert(fabs(p._cal_data[k][i][1]-cimag(want[k]))<2e-6);}
     }
   }check_idle();
 }
 int main(void){
   memset(&current_props,0xa5,sizeof current_props);current_props._power=2;snapshot=current_props;config._bandwidth=99;
-  assert(cable_cal_begin());assert(!cable_cal_done());collect_all();assert(sweeps==15);operation_requested=1;assert(cable_cal_done());operation_requested=0;expect_set();assert(!files[3].exists&&!files[4].exists&&!files[5].exists&&!files[9].exists);assert(breeze_sd_cal_check());
+  assert(cable_cal_begin());assert(!cable_cal_done());assert(!cable_cal_collect(CAL_THRU)&&!cable_cal_collect(CAL_ISOLN));collect_all();assert(sweeps==9);operation_requested=1;assert(cable_cal_done());operation_requested=0;expect_set();assert(!files[3].exists&&!files[4].exists&&!files[5].exists&&!files[9].exists);assert(breeze_sd_cal_check());
   struct file old[3]={files[0],files[1],files[2]};
   assert(cable_cal_begin());standard=CAL_OPEN;assert(cable_cal_collect(standard));assert(cable_cal_discard());assert(!files[3].exists&&!files[4].exists&&!files[5].exists);assert(!memcmp(old,files,sizeof old));check_idle();
   assert(cable_cal_begin());standard=CAL_SHORT;fail_sweep=true;assert(!cable_cal_collect(standard)&&!cable_cal_session.mask);fail_sweep=false;assert(cable_cal_discard());
@@ -153,7 +154,7 @@ int main(void){
   assert(cable_cal_begin());standard=CAL_LOAD;fail_close=true;assert(!cable_cal_collect(standard)&&!cable_cal_session.mask);fail_close=false;assert(cable_cal_discard());
   assert(cable_cal_begin());config._bandwidth=100;assert(!cable_cal_collect(CAL_LOAD)&&!cable_cal_done());config._bandwidth=99;assert(cable_cal_discard());
   assert(cable_cal_begin());collect_all();fail_read=true;assert(!cable_cal_done());fail_read=false;assert(!memcmp(old,files,sizeof old));
-  assert(cable_cal_begin());usb=true;assert(!cable_cal_collect(CAL_LOAD));usb=false;assert(cable_cal_discard());
+  assert(cable_cal_begin());standard=CAL_LOAD;usb=true;assert(!cable_cal_collect(standard)&&!mounted&&active<0&&!cable_cal_progress());usb=false;assert(cable_cal_discard());
   assert(cable_cal_begin());standard=CAL_LOAD;assert(cable_cal_collect(standard));assert(cable_cal_begin()&&!cable_cal_session.mask);assert(cable_cal_discard());
   assert(cable_cal_begin());degenerate=true;collect_all();assert(!cable_cal_done());degenerate=false;assert(!memcmp(old,files,sizeof old));check_idle();
   assert(cable_cal_begin());collect_all();assert(cable_cal_mount());assert(cable_cal_finalize(0)&&cable_cal_finalize(1)&&cable_cal_finalize(2));assert(cable_cal_verify_set(cable_tmp_names));
@@ -188,9 +189,9 @@ int main(void){
   cable_cal_unmount();check_idle();
   // Drive the real menu callbacks against the same production backend.
   cable_cal_open_cb(0);assert(menu_level==1 && opened==menu_cable_calibration && !cable_cal_progress());
-  assert(cable_cal_menu_disabled(&menu_cable_calibration[5]));cable_cal_done_cb(0);assert(menu_level==1);
-  for(unsigned i=0;i<5;++i){standard=menu_cable_calibration[i].data;button_t b={0};cable_cal_step_acb(standard,&b);assert(!b.icon);cable_cal_step_acb(standard,NULL);cable_cal_step_acb(standard,&b);assert(!b.icon && cable_cal_tile_state(i)==2 && cable_cal_tile_state(i+1)==3);}
-  assert(selection==5&&!cable_cal_menu_disabled(&menu_cable_calibration[5]));cable_cal_done_cb(0);assert(!menu_level&&cable_sd_header==1);expect_set();
+  assert(cable_cal_menu_disabled(&menu_cable_calibration[3]));cable_cal_done_cb(0);assert(menu_level==1);
+  for(unsigned i=0;i<3;++i){standard=menu_cable_calibration[i].data;button_t b={0};cable_cal_step_acb(standard,&b);assert(!b.icon);cable_cal_step_acb(standard,NULL);cable_cal_step_acb(standard,&b);assert(!b.icon && cable_cal_tile_state(i)==2 && cable_cal_tile_state(i+1)==3);}
+  assert(selection==3&&!cable_cal_menu_disabled(&menu_cable_calibration[3]));cable_cal_done_cb(0);assert(!menu_level&&cable_sd_header==1);expect_set();
   memcpy(old,files,sizeof old);cable_cal_open_cb(0);standard=CAL_OPEN;cable_cal_step_acb(standard,NULL);cable_cal_back_cb(0);assert(!menu_level&&cable_sd_header==2&&!files[3].exists&&!files[4].exists&&!files[5].exists&&!memcmp(old,files,sizeof old));
   cable_cal_open_cb(0);standard=CAL_LOAD;fail_sweep=true;cable_cal_step_acb(standard,NULL);fail_sweep=false;assert(!menu_level&&errors==1&&!memcmp(old,files,sizeof old));
   cable_cal_open_cb(0);cable_cal_menu_abandon();assert(!cable_cal_progress()&&!files[3].exists&&!files[4].exists&&!files[5].exists);menu_move_back(false);
@@ -200,7 +201,7 @@ int main(void){
   cable_cal_open_cb(0);
   for(unsigned i=0;i<3;i++){standard=menu_cable_calibration[i].data;cable_cal_step_acb(standard,NULL);}
   assert(cable_cal_tile_state(3)==3 && !cable_cal_tile_state(4));
-  assert(selection==3 && !cable_cal_menu_disabled(&menu_cable_calibration[5]));
+  assert(selection==3 && !cable_cal_menu_disabled(&menu_cable_calibration[3]));
   cable_cal_done_cb(0);assert(!menu_level&&sweeps==12);
   for(int j=0;j<4;j++){
     properties_t p;memcpy(&p,files[j==3?25:11+j].data,sizeof p);
@@ -279,13 +280,27 @@ int main(void){
   device=1;lc_refresh();check_idle();assert(!meter.ready && !strcmp(meter.notice,"No capacitor"));
   device=10;meter.q_full=true;lc_refresh();check_idle();
   assert(meter.ready && meter.q[200] && meter.peak==200);
+  // Inject an input interrupt during RF acquisition, outside the SD reader.
+  for(int z=1;z>=0;--z){
+    meter.z_plot=z;device=z?10:3;
+    lc_samples=0;interrupt_sample=1;meter.ready=false;
+    lc_refresh();check_idle();
+    assert(!meter.ready && meter.q_pending && !lc_reader_sd.cancelled);
+    operation_requested=interrupt_sample=0;meter.q_pending=false;
+    lc_refresh();check_idle();assert(meter.ready && !meter.q_pending);
+  }
+  fail_read=true;lc_refresh();fail_read=false;check_idle();
+  assert(!meter.ready && !meter.q_pending);
   meter.z_plot=false;
   device=3;meter.q_full=true;lc_refresh();check_idle();
   assert(meter.ready && fabs(meter.filtered-47)<.01 && meter.q[meter.peak]);
   meter.q_full=false;meter.q_rescan=false;
   puts("Q Redraw: replacement, OPEN, capacitor and Full recovery: PASS");
   meter.nominal=47;interrupt_band=11;lc_refresh();check_idle();assert(!meter.ready);
-  operation_requested=0;interrupt_band=-1;meter.plot=false;
+  assert(meter.q_pending);
+  operation_requested=0;interrupt_band=-1;meter.q_pending=false;
+  lc_refresh();check_idle();assert(meter.ready && !meter.q_pending);
+  meter.plot=false;
   puts("Plot Q: 201 compensated S11 samples across LOW/HIGH, invalid sign and cancellation: PASS");
   device=3;meter.focus=2;
   for(int j=0;j<60;j++){
@@ -334,8 +349,8 @@ int main(void){
   assert(meter.mask==2 && !meter.errors && lc_samples==1606);
   assert(!memcmp(old,files,sizeof old));check_idle();
   puts("LC OSL, 1604 point OPEN/SHORT, replacement, interrupted writes, invalid files, isolated Cable: PASS");
-  puts("Independent SOLT UI callbacks: disabled Done / checks / commit / Back / error / abandon: PASS");
-  puts("Triple SOLT: 15 raw sweeps, all 401 points/5 terms against independent complex reference; original properties, checksum, cancellation, short-write, degenerate standards, journal fault recovery: PASS");
+  puts("Independent OSL UI callbacks: disabled Done / checks / commit / Back / error / abandon: PASS");
+  puts("Triple OSL: 9 CH0 sweeps, all 401 points/3 terms and zero TX fields against independent complex reference; original properties, checksum, cancellation, short-write, degenerate standards, journal fault recovery: PASS");
 }
 '''
 # Compile the actual raw-sweep wrapper as well, with only acquisition/grid mocked.

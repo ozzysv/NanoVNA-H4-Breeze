@@ -11,7 +11,7 @@ typedef struct {
   float load;
 } cal_pick_header_t;
 static H4_UI_CCM_ZERO struct {
-  struct {freq_t start,stop;char name[FF_LFN_BUF+1];} row[CAL_PICK_PAGE];
+  struct {freq_t start,stop;uint8_t terms;char name[FF_LFN_BUF+1];} row[CAL_PICK_PAGE];
   uint32_t page;
   uint8_t count;
   bool more,error;
@@ -42,35 +42,59 @@ static bool cal_pick_extension(const char *name) {
   return ext && (ext[1]=='c'||ext[1]=='C') && (ext[2]=='a'||ext[2]=='A') &&
          (ext[3]=='l'||ext[3]=='L') && !ext[4];
 }
-// C0 occupies one tile only on page zero. count counts SD files only.
-static unsigned cal_pick_first_sd(void) { return cal_pick.page==0; }
+// The logical list starts with all numbered slots, including absent files.
+static unsigned cal_kind(unsigned status) {
+  const unsigned osl=CALSTAT_ED|CALSTAT_ES|CALSTAT_ER, tx=CALSTAT_ET|CALSTAT_EX;
+  status&=osl|tx;
+  return status==osl?1:status==(osl|tx)?2:0;
+}
+static bool cal_pick_numbered(const char *name) {
+  return (name[0]=='C'||name[0]=='c') && name[1]>='0' && name[1]<'0'+SAVEAREA_MAX &&
+         name[2]=='.' && strlen(name)==6 && cal_pick_extension(name);
+}
 static void cal_pick_scan(void) {
+  uint32_t first=cal_pick.page*CAL_PICK_PAGE;
   cal_pick.count=0;cal_pick.more=cal_pick.error=false;
+  while(first+cal_pick.count<SAVEAREA_MAX) {
+    if(cal_pick.count==CAL_PICK_PAGE) {cal_pick.more=true;break;}
+    unsigned i=cal_pick.count++;
+    strcpy(cal_pick.row[i].name,"C0.cal");
+    cal_pick.row[i].name[1]+=(char)(first+i);
+    cal_pick.row[i].start=cal_pick.row[i].stop=0;
+  }
   lcd_bulk_finish();
-  if(breeze_usb_storage_active()) {cal_pick.error=true;cal_pick.page=0;return;}
+  if(breeze_usb_storage_active()) {cal_pick.error=true;return;}
   if(f_mount(fs_volume,"",1)!=FR_OK) {cal_pick.error=true;goto unmount;}
   DIR dir;FILINFO info;char path[BREEZE_CAL_PATH_SIZE];
+  for(unsigned i=0;i<cal_pick.count;i++) {
+    if(!breeze_cal_path(path,cal_pick.row[i].name) || f_open(fs_file,path,FA_READ)!=FR_OK) continue;
+    cal_pick_header_t h;
+    bool ok=cal_pick_header(&h);
+    if(f_close(fs_file)!=FR_OK) {cal_pick.error=true;goto unmount;}
+    if(ok) {cal_pick.row[i].start=h.start;cal_pick.row[i].stop=h.stop;cal_pick.row[i].terms=(uint8_t)h.status;}
+  }
+  if(cal_pick.more) goto unmount;
   if(f_opendir(&dir,BREEZE_CAL_DIR)!=FR_OK) {cal_pick.error=true;goto unmount;}
-  uint32_t skip=cal_pick.page ? cal_pick.page*CAL_PICK_PAGE-1u : 0;
+  uint32_t skip=first>SAVEAREA_MAX?first-SAVEAREA_MAX:0;
   for(;;) {
     if(f_readdir(&dir,&info)!=FR_OK) {cal_pick.error=true;break;}
     if(!info.fname[0]) break;
-    if((info.fattrib&AM_DIR) || !cal_pick_extension(info.fname) || info.fsize!=sizeof(properties_t)) continue;
+    if((info.fattrib&AM_DIR) || !cal_pick_extension(info.fname) || cal_pick_numbered(info.fname) || info.fsize!=sizeof(properties_t)) continue;
     if(!breeze_cal_path(path,info.fname) || f_open(fs_file,path,FA_READ)!=FR_OK) continue;
     cal_pick_header_t h;
     bool ok=cal_pick_header(&h);
     if(f_close(fs_file)!=FR_OK) {cal_pick.error=true;break;}
     if(!ok) continue;
     if(skip) {--skip;continue;}
-    if(cal_pick.count+cal_pick_first_sd()==CAL_PICK_PAGE) {cal_pick.more=true;break;}
+    if(cal_pick.count==CAL_PICK_PAGE) {cal_pick.more=true;break;}
     unsigned i=cal_pick.count++;
-    cal_pick.row[i].start=h.start;cal_pick.row[i].stop=h.stop;
+    cal_pick.row[i].start=h.start;cal_pick.row[i].stop=h.stop;cal_pick.row[i].terms=(uint8_t)h.status;
     memcpy(cal_pick.row[i].name,info.fname,strlen(info.fname)+1);
   }
   if(f_closedir(&dir)!=FR_OK) cal_pick.error=true;
 unmount:
   f_mount(NULL,"",0);
-  if(cal_pick.error) {cal_pick.page=0;cal_pick.count=0;cal_pick.more=false;}
+
 }
 /* Verify the selected file before touching the active coefficients. Stream
  * the five terms into their existing buffer; preserve mode/profile settings.

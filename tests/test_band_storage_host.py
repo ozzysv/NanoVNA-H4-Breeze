@@ -6,6 +6,8 @@ ui=(root/'ui.c').read_text()
 code=ui[ui.index('static bool band_create_defaults(void)'):ui.index('static bool band_auto_range(void)')]
 head=r'''
 #include <assert.h>
+static unsigned warnings;
+#define ui_message_box(...) (++warnings)
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -75,7 +77,7 @@ int main(void){
  put(custom);fail_read=true;band_reload();builtin();assert(band_source==BAND_INVALID&&deletes==4&&!strcmp(file,custom));fail_read=false;
  fail_close=true;band_reload();builtin();assert(deletes==4&&!strcmp(file,custom));fail_close=false;
  put("bad");fail_delete=true;band_reload();builtin();assert(deletes==4&&!strcmp(file,"bad"));fail_delete=false;
- fail_write=true;band_reload();builtin();assert(!exists&&band_source==BAND_INVALID&&deletes==6&&creates==6);fail_write=false;
+ warnings=0;fail_write=true;band_reload();assert(warnings==1);builtin();assert(!exists&&band_source==BAND_INVALID&&deletes==6&&creates==6);fail_write=false;
  band_reload();builtin();assert(exists&&creates==7&&!strcmp(generated,file));
  puts("Band SD storage: missing, valid custom, version mismatch, malformed, no card, I/O errors, short write: PASS");
 }

@@ -100,11 +100,13 @@ font='#define H4_UI_CCM_INIT\n'+part('#include "breeze_theme.h"','\nstatic bool 
 pretty=part('static bool sub_keep_word(', '// One font policy for all Breeze menu buttons:')
 keydata=part('enum {NUM_KEYBOARD, TXT_KEYBOARD};','// Get value from keyboard functions')
 table=r'''
-enum {KM_START, KM_STOP, KM_BAND_EXPANSION, KM_BAND_START, KM_BAND_STOP, KM_RTC_DATE, KM_RTC_TIME, KM_S1P_NAME, KM_FLOAT, KM_NFLOAT, KM_MKUFLOAT, KM_MFLOAT, KM_CABLE_VF, KM_CABLE_LEN};
+enum {KM_START, KM_STOP, KM_BAND_EXPANSION, KM_BAND_START, KM_BAND_STOP, KM_RTC_DATE, KM_RTC_TIME, KM_S1P_NAME, KM_FLOAT, KM_NFLOAT, KM_MKUFLOAT, KM_MFLOAT, KM_CABLE_VF, KM_CABLE_LEN, KM_SET_MIN, KM_SET_MAX};
 static const struct {int keypad_type; const char *name;} keypads_mode_tbl[]={
  {KEYPAD_FREQ,"START"},{KEYPAD_FREQ,"STOP"},{KEYPAD_PERCENT,"EXPANSION"},{KEYPAD_FREQ,"BAND START"},{KEYPAD_FREQ,"BAND STOP"},
  {KEYPAD_UFLOAT,"SET DATE\nYY MM DD"},{KEYPAD_UFLOAT,"SET TIME\nHH MM SS"},{KEYPAD_TEXT,"S1P"},{KEYPAD_FLOAT,"S21 OFFSET"},
- {KEYPAD_NFLOAT,"E-DELAY"},{KEYPAD_MKUFLOAT,"CABLE LENGTH"},{KEYPAD_MFLOAT,"TOP"},{KEYPAD_CABLE_VF,"Velocity factor"},{KEYPAD_CABLE_LEN,"Cable length"}};
+ {KEYPAD_NFLOAT,"E-DELAY"},{KEYPAD_MKUFLOAT,"CABLE LENGTH"},{KEYPAD_MFLOAT,"TOP"},{KEYPAD_CABLE_VF,"Velocity factor"},{KEYPAD_CABLE_LEN,"Cable length"},{KEYPAD_FLOAT,"Set MIN"},{KEYPAD_FLOAT,"Set MAX"}};
+static unsigned scale_upper,scale_commit,scale_calls;
+static void response_scale_keypad_done(unsigned upper,bool commit){scale_upper=upper;scale_commit=commit;scale_calls++;ui_mode=UI_NORMAL;}
 '''
 picker_stubs=part('#define SUB_X 7','// Band range has its own layout')
 picker_stubs+=part('typedef struct {int x,y,w,h;} grid_rect_t;', 'static void menu_tile_paint(')
@@ -138,7 +140,7 @@ static void click_code(int c){for(int i=0;i<keypads->size;i++){if(keypads->butto
 static void open(int origin,int mode){ui_mode=origin;selection=3;ui_mode_keypad(mode);assert(ui_mode==UI_KEYPAD&&kp_buf[0]==0);}
 int main(void){
  // Every keyboard and focus state uses valid screen rectangles.
- for(unsigned m=0;m<sizeof(keypads_mode_tbl)/sizeof(keypads_mode_tbl[0]);m++){
+ for(unsigned m=0;m<KM_SET_MIN;m++){
   open(UI_MENU,m);for(int i=0;i<keypads->size;i++){selection=i;keypad_draw_button(i);}keypad_finish(K_CANCEL);assert(ui_mode==UI_MENU&&selection==3);
  }
  int n=callbacks; open(UI_MENU,KM_START);click_code(KP_1);click_code(KP_4);click_code(KP_PERIOD);click_code(KP_2);click_code(KP_M);assert(ui_mode==UI_MENU&&selection==3&&callbacks==n+1);assert(strtoul(kp_buf,NULL,10)==14200000);
@@ -214,6 +216,8 @@ int main(void){
  cable_picker_touch(100,298);keypad_finish(K_CANCEL);
  open(UI_MENU,KM_CABLE_VF);fail_sd=true;ui_keypad_touch(420,170);assert(ui_mode==UI_CABLE_PICKER&&breeze_plot_memory.cable_picker.error);
  cable_picker_touch(100,298);assert(ui_mode==UI_KEYPAD);fail_sd=false;keypad_finish(K_CANCEL);
+ open(UI_NORMAL,KM_SET_MIN);click_code(KP_1);click_code(KP_MINUS);click_code(KP_ENTER);assert(scale_calls==1 && !scale_upper && scale_commit && !strcmp(kp_buf,"-1"));
+ open(UI_NORMAL,KM_SET_MAX);keypad_finish(K_CANCEL);assert(scale_calls==2 && scale_upper && !scale_commit);
  open(UI_MENU,KM_CABLE_LEN);for(int i=0;i<keypads->size;++i)assert(keypads->buttons[i].c!=KP_k&&keypads->buttons[i].c!=KP_m);
  ui_keypad_touch(420,175);ui_keypad_touch(420,230);assert(ui_mode==UI_KEYPAD&&!*kp_buf);
  n=callbacks;click_code(KP_1);click_code(KP_2);click_code(KP_PERIOD);click_code(KP_5);click_code(KP_X1);assert(ui_mode==UI_MENU&&callbacks==n+1&&!strcmp(kp_buf,"12.5"));

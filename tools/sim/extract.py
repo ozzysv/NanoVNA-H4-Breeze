@@ -21,6 +21,7 @@ Path(sys.argv[1]).write_text('\n'.join(chunks))
 band = [part(ui, 'static H4_UI_CCM_ZERO h4_band_t band_sd', '// Use the original FatFs workspace'),
         part(ui, 'static bool band_auto_range(void)', '// End band editor callbacks.'),
         part(ui, 'static const menuitem_t menu_band_range[]={', '\n#endif'),
+        part(ui, 'static bool band_back_apply(void) {', '\n#endif'),
         part(ui, 'static void input_band_range(', '\n#endif'),
         part((root / 'nanovna.h').read_text(), '// Optional sweep point (in UI menu)', 'extern float measured'),
         part(ui, 'static const uint16_t point_counts_set[', 'static UI_FUNCTION_ADV_CALLBACK(menu_points_acb)'),
@@ -41,8 +42,8 @@ Path(sys.argv[1]).with_name('header_shared.inc').write_text(part(ui, 'static boo
 navigation = [part(ui, '#ifdef H4_GRID_MENU\n#include "breeze_cal_steps.h"', 'static UI_FUNCTION_ADV_CALLBACK(menu_cal_enh_acb)'),
               part(ui, 'static const menuitem_t menu_calop[] = {', '\nconst menuitem_t menu_save[]'),
               part(ui, 'static UI_FUNCTION_CALLBACK(menu_settings_open_cb)', '// UI-only limits'),
-              part(ui, 'static const menuitem_t menu_profi_cal[]={', '\n#endif\n\nconst menuitem_t menu_top'),
-              part(ui, 'const menuitem_t menu_top[] = {', '\n#ifdef H4_GRID_MENU\nstatic bool band_back_apply'),
+              part(ui, 'static const menuitem_t menu_profi_cal[]={', '\n#endif\n\n#ifdef H4_GRID_MENU\nstatic const menuitem_t menu_files'),
+              part(ui, '#ifdef H4_GRID_MENU\nstatic const menuitem_t menu_files[]={', '\n#ifdef H4_GRID_MENU\nstatic bool band_back_apply'),
               part(ui, 'static int current_menu_get_count(void) {', '\n/*\nstatic void\nmenu_move_top'),
               part(ui, '#ifdef H4_GRID_MENU\nstatic bool launcher_available(int i) {', '\n//===='),
               part(ui, 'typedef struct {int x,y,w,h;} grid_rect_t;', 'static void menu_tile_paint('),
@@ -66,3 +67,8 @@ Path(sys.argv[1]).with_name('cache_shared.inc').write_text('\n'.join(cache))
 
 # Use the actual launcher renderer for the icon and redraw test.
 Path(sys.argv[1]).with_name('launcher_shared.inc').write_text(part(ui, '#include "breeze_icons.h"', 'static int grid_hit_test(int x, int y) {'))
+
+# Use the actual firmware numeric and line token converters for S2P import.
+common = (root / 'common.c').read_text()
+Path(sys.argv[1]).with_name('s2p_common_shared.inc').write_text(part(common, '#define _isdigit(c)', '/*\n * Swap byte order'))
+Path(sys.argv[1]).with_name('s2p_load_shared.inc').write_text(part(ui, 'static FILE_LOAD_CALLBACK(load_snp)', '//=====================================================================================================\n// Bitmap file header'))

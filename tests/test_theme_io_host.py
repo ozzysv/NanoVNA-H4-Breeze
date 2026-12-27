@@ -21,6 +21,8 @@ assert ui.index('theme_disk_load();', b) < ui.index('breeze_show_launcher();', b
 
 head = r'''
 #include <assert.h>
+static unsigned warnings;
+#define ui_message_box(...) (++warnings)
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -87,7 +89,7 @@ source += r'''
  reset_card(partial);seek_error=true;theme_disk_load();check_default();check_preserved(partial);
  reset_card(partial);close_error=true;theme_disk_load();check_default();check_preserved(partial);
  reset_card(partial);open_error=true;theme_disk_load();check_default();check_preserved(partial);
- reset_card(NULL);write_error=true;theme_disk_load();check_default();assert(!exists&&deletes==1&&!opened&&!mounted);
+ reset_card(NULL);write_error=true;warnings=0;theme_disk_load();assert(warnings==1);check_default();assert(!exists&&deletes==1&&!opened&&!mounted);
  reset_card(partial);memset(card+len,'x',500);len+=500;theme_disk_load();check_default();assert(!deletes&&!writes);
  reset_card(partial);card[30]=0;theme_disk_load();check_default();assert(!deletes&&!writes);
  reset_card(partial);memset(card+len,'x',66000-len);len=66000;theme_disk_load();check_default();assert(!deletes&&!writes);
