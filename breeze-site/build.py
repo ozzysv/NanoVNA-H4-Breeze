@@ -38,6 +38,9 @@ for lang in ('uk','en','de'):
 assert structure(books['uk'])==structure(books['en'])==structure(books['de']), 'Check section and image alignment'
 assert len(books['uk'])>=99, 'Check demo help links'
 (dist/'index.html').write_text(Path('index.html').read_text().replace('@VERSION@',edition_number))
+shutil.copy2('demo-data.js',dist/'demo-data.js')
+shutil.copytree('demo-assets',dist/'demo-assets',dirs_exist_ok=True)
+shutil.copy2('themes.ini',dist/'themes.ini')
 shutil.copytree(guide/'images',dist/'images',dirs_exist_ok=True)
 payload=dict(books=books,pictures=['images/'+f.name for f in files])
 (dist/'guide.js').write_text('window.breezeGuide='+json.dumps(payload,ensure_ascii=False)+';\n')
