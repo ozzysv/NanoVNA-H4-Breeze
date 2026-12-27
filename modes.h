@@ -2,6 +2,9 @@
 #ifndef H4_MODES_H
 #define H4_MODES_H
 #include "bands.h"
+// Indexed by mode (Response, Antenna Analysis), then side. Zero pair = automatic/default.
+typedef struct {float lo,hi;} h4_bounds;
+extern h4_bounds h4_manual[2][2];
 #include <stdint.h>
 #include <stdbool.h>
 typedef enum {

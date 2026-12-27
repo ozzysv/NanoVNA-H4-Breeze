@@ -30,13 +30,10 @@ uint16_t lastsaveid = 0;
 #endif
 
 #if defined(NANOVNA_F303)
-// New H4 flash layout: reject all old calibration layouts, without migration.
-// This tag affects only internal flash checksums, not the SD .cal format.
-#define CAL_FLASH_CHECKSUM_TAG 0x42344631u
-_Static_assert(BREEZE_PROFILE_FLASH_ADDR == 0x0803A800u && BREEZE_PROFILE_FLASH_SIZE == 0x1000u,
-               "H4 profile reservation must match linker");
-_Static_assert(SAVEAREA_MAX == 1 && SAVE_PROP_CONFIG_ADDR == 0x0803B800u,
-               "H4 calibration addresses must match STM32F303xC.ld");
+// CONFIG is the only writable Flash page.
+_Static_assert(SAVE_FULL_AREA_SIZE==SAVE_CONFIG_SIZE && SAVE_PROP_CONFIG_ADDR==SAVE_CONFIG_ADDR,
+               "No H4 calibration pages may be erased");
+#define CAL_FLASH_CHECKSUM_TAG 0u
 _Static_assert(SAVE_CONFIG_ADDR == 0x0803F800u && FLASH_TOTAL_SIZE == 256u*1024u,
                "H4 config/flash boundary mismatch");
 #else
@@ -52,10 +49,12 @@ _Static_assert(SAVE_PROP_CONFIG_SIZE % FLASH_PAGESIZE == 0 &&
 // properties CRC check cache (max 8 slots)
 static uint8_t checksum_ok = 0;
 
+#ifndef NANOVNA_F303
 static uint32_t calibration_slot_area(int id) {
   return SAVE_PROP_CONFIG_ADDR + id * SAVE_PROP_CONFIG_SIZE;
 }
 
+#endif
 uint32_t caldata_checksum_update(uint32_t value, const void *start, size_t len) {
   const uint32_t *p = (const uint32_t*)start;
   // align by sizeof(uint32_t)
@@ -95,6 +94,12 @@ int config_recall(void) {
   return 0;
 }
 
+#if defined(NANOVNA_F303)
+// Never derive a Flash address from a logical calibration ID on H4.
+static bool slot_access(uint32_t id,bool save,bool only);
+int caldata_save(uint32_t id) {return slot_access(id,true,false)?0:-1;}
+const properties_t *get_properties(uint32_t id) {(void)id;return NULL;}
+#else
 int caldata_save(uint32_t id) {
   if (id >= SAVEAREA_MAX)
     return -1;
@@ -128,7 +133,11 @@ const properties_t * get_properties(uint32_t id) {
   return src;
 }
 
+#endif
 int caldata_recall(uint32_t id) {
+#ifdef NANOVNA_F303
+  if(id!=NO_SAVE_SLOT) return slot_access(id,false,false)?0:1;
+#endif
   lastsaveid = NO_SAVE_SLOT;
 #if defined(LCD_480x320) && defined(__VNA_MEASURE_MODULE__) && defined(__USE_SD_CARD__)
   ui_calibration_source_clear();
@@ -193,7 +202,13 @@ static void cal_update_interpolation(void) {
     current_props._cal_status |= CALSTAT_INTERPOLATED;
 }
 
+#ifdef NANOVNA_F303
+#include "breeze_slots.inc"
+#endif
 int caldata_save_only(uint32_t id) {
+#if defined(NANOVNA_F303)
+  return slot_access(id,true,true)?0:-1;
+#else
   if (id >= SAVEAREA_MAX || !cal_header_valid(&current_props)) return -1;
   const properties_t *old = get_properties(id);
   uint8_t header[CAL_HEADER_BYTES];
@@ -237,9 +252,13 @@ int caldata_save_only(uint32_t id) {
   memcpy(&current_props, header, sizeof header);
   current_props.checksum = checksum(&current_props, sizeof current_props - sizeof current_props.checksum);
   return result;
+#endif
 }
 
 int caldata_recall_only(uint32_t id) {
+#ifdef NANOVNA_F303
+  return slot_access(id,false,true)?0:1;
+#endif
   const properties_t *src = get_properties(id);
   if (!src || !cal_header_valid(src)) return 1;
   uint16_t options = current_props._cal_status & CALSTAT_ENHANCED_RESPONSE;
@@ -274,14 +293,16 @@ bool breeze_reset_storage(breeze_reset_scope_t scope) {
   case BREEZE_RESET_SETTINGS:
     addr = SAVE_CONFIG_ADDR; size = SAVE_CONFIG_SIZE; break;
   case BREEZE_RESET_CALIBRATION:
-    addr = SAVE_PROP_CONFIG_ADDR; size = SAVEAREA_MAX * SAVE_PROP_CONFIG_SIZE; break;
+    // Numbered slots are removed by the UI before reboot.
+    lastsaveid=NO_SAVE_SLOT;checksum_ok=0;return true;
+  case BREEZE_RESET_ADV:
   case BREEZE_RESET_PROFILES:
-    addr = BREEZE_PROFILE_FLASH_ADDR; size = BREEZE_PROFILE_FLASH_SIZE; break;
+    return true; // SD only.
   case BREEZE_RESET_FACTORY:
-    addr = BREEZE_PROFILE_FLASH_ADDR; size = BREEZE_PROFILE_FLASH_SIZE + SAVE_FULL_AREA_SIZE; break;
+    addr = SAVE_CONFIG_ADDR; size = SAVE_CONFIG_SIZE; break;
   default: return false;
   }
-  if (scope == BREEZE_RESET_CALIBRATION || scope == BREEZE_RESET_FACTORY) {
+  if (scope == BREEZE_RESET_FACTORY) {
     lastsaveid = NO_SAVE_SLOT;
     checksum_ok = 0;
   }

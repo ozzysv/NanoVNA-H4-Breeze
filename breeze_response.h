@@ -69,6 +69,8 @@ typedef struct {
   breeze_response_axis_t axis[2];
   uint8_t scale_menu, scale_draft, scale_focus;
   uint8_t file_scale[2]; /* Cleared to Default on every file load. */
+  uint8_t manual_scale; /* Bit per axis; session only. */
+  float scale_edit[2]; /* Pending lower/upper bounds. */
   breeze_response_filter_t filter;
   breeze_antenna_result_t antenna;
   uint8_t antenna_saved_analysis;

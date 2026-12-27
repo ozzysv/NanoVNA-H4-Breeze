@@ -73,12 +73,11 @@ static bool cable_sd_open_named(cable_sd_reader_t *r,unsigned band,const char *n
   CAB_FIELD(magic,magic);CAB_FIELD(start,_cal_frequency0);CAB_FIELD(stop,_cal_frequency1);
   CAB_FIELD(points,_cal_sweep_points);CAB_FIELD(status,_cal_status);CAB_FIELD(power,_cal_power);CAB_FIELD(load,_cal_load_r);
 #undef CAB_FIELD
-  uint16_t required=CALSTAT_APPLY|CALSTAT_ED|CALSTAT_ES|CALSTAT_ER|CALSTAT_ET|CALSTAT_EX;
+  const uint16_t required=CALSTAT_APPLY|CALSTAT_ED|CALSTAT_ES|CALSTAT_ER;
 #ifdef BREEZE_LC
   if(lc_active){
     uint32_t id;
     memcpy(&id,scratch+offsetof(properties_t,_reserved1[6]),sizeof id);
-    required=CALSTAT_APPLY|CALSTAT_ED|CALSTAT_ES|CALSTAT_ER;
     if(status!=required || !id || (r->generation && r->generation!=id))return false;
     r->generation=id;
   }

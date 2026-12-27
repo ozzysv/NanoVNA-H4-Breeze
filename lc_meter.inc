@@ -262,7 +262,7 @@ static void lc_action(unsigned i) {
   if(i==0){breeze_show_launcher();return;}
   if(i==1){
     if(!cable_cal_begin()){
-      ui_message_box("LC Calibration","Check microSD",1500);lc_enter(0);return;
+      ui_message_box("LC OSL Adv.","Check microSD",1500);lc_enter(0);return;
     }
     ui_mode=UI_MENU;menu_push_submenu(menu_cable_calibration);selection=0;
     menu_invalidate_display();menu_draw(-1);return;

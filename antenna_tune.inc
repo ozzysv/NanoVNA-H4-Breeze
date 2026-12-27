@@ -127,7 +127,7 @@ static void tune_menu(bool bands) {
   menu_invalidate_display();
   selection=-1;
   mode_open_actions();
-  if (bands) menu_band_open_cb(0,NULL);
+  if (bands) menu_band_open_cb(mode_active==H4_MODE_SWR,NULL);
   menu_draw(-1);
 }
 

@@ -21,6 +21,7 @@ Path(sys.argv[1]).write_text('\n'.join(chunks))
 band = [part(ui, 'static H4_UI_CCM_ZERO h4_band_t band_sd', '// Use the original FatFs workspace'),
         part(ui, 'static bool band_auto_range(void)', '// End band editor callbacks.'),
         part(ui, 'static const menuitem_t menu_band_range[]={', '\n#endif'),
+        part(ui, 'static bool band_back_apply(void) {', '\n#endif'),
         part(ui, 'static void input_band_range(', '\n#endif'),
         part((root / 'nanovna.h').read_text(), '// Optional sweep point (in UI menu)', 'extern float measured'),
         part(ui, 'static const uint16_t point_counts_set[', 'static UI_FUNCTION_ADV_CALLBACK(menu_points_acb)'),

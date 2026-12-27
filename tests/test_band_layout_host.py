@@ -45,7 +45,7 @@ typedef struct { const struct mock_vmt *vmt; } BaseSequentialStream;
 #define streamPut(s,c) ((s)->vmt->put((s),(c)))
 typedef int menuitem_t;
 static const menuitem_t menu_band_range[]={1}, ordinary[]={2}, launcher[]={3}, advanced[]={5}, menu_swr[]={6},menu_response[]={7};
-static const menuitem_t menu_reset_settings[]={7},menu_reset_cal[]={8},menu_reset_profiles[]={9},menu_reset_factory[]={10};
+static const menuitem_t menu_reset_settings[]={7},menu_reset_cal[]={8},menu_reset_adv[]={11},menu_reset_profiles[]={9},menu_reset_factory[]={10};
 static menuitem_t band_picker[]={4};
 static const menuitem_t menu_grid_sweep[]={13},menu_sweep_points[]={14,18},menu_bandwidth[]={15},menu_power[]={16},menu_cal[]={17},menu_load_calibration[]={19},menu_save[]={20};
 static const menuitem_t menu_mode_actions[1],menu_mode_cable_actions[1],menu_mode_tdr_actions[1],menu_mode_cable[1],menu_cable_range[1],menu_mode_loss_actions[1],menu_loss_length[1];
@@ -252,9 +252,9 @@ int main(void){
  const struct {const menuitem_t *menu;unsigned n;} cases[]={
    {launcher,9},{menu_swr,7},{menu_response,7},{menu_mode_cable,4},
    {menu_mode_cable_actions,5},{menu_mode_loss_actions,7},{menu_mode_tdr_actions,6},
-   {menu_mode_actions,6},{menu_theme,9},{menu_band_range,8},{menu_cal,5},{menu_cal,6},
+   {menu_mode_actions,6},{menu_theme,8},{menu_band_range,8},{menu_cal,5},{menu_cal,6},
    {menu_grid_sweep,5},{menu_load_calibration,9},{menu_save,3},{menu_cable_range,3},
-   {menu_loss_length,4},{menu_reset_cal,2},{band_picker,10},{band_picker,11},
+   {menu_loss_length,4},{menu_reset_cal,2},{menu_reset_adv,2},{band_picker,10},{band_picker,11},
    {band_picker,12},{ordinary,1},{ordinary,2},{ordinary,3},{ordinary,4},
    {ordinary,5},{ordinary,6},{ordinary,7},{ordinary,8},{ordinary,9},{NULL,9}
  };
@@ -343,6 +343,7 @@ static void menu_push_submenu(const menuitem_t *m){opened=m;}
 static void set_sweep_points(unsigned n){sweep_points=n;}
 static void menu_keyboard_acb(uint16_t d,button_t *b){assert(d==KM_POINTS&&!b);manual_calls++;}
 static const menuitem_t menu_back[]={{MT_CALLBACK,0,"Back",NULL},{MT_NEXT,0,NULL,NULL}};
+static bool breeze_osl(void){return false;}
 static const menuitem_t menu_calop[8]={{0}};
 '''
 points_code=part('const menuitem_t menu_sweep_points[];', 'const menuitem_t menu_power[];')+part('const menuitem_t menu_sweep_points[] = {','\n#ifdef H4_GRID_MENU')+part('static const menuitem_t *menu_next_item(', 'static const menuitem_t *current_menu_item(')

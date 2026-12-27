@@ -175,8 +175,7 @@ void initI2S(void *buffer, uint16_t count);
 
 #define FLASH_PAGESIZE 0x800
 
-#define SAVEAREA_MAX 1 // H4: C0, 16 KiB, 234 KiB firmware
-#define BREEZE_PROFILE_FLASH_SIZE (2 * FLASH_PAGESIZE)
+#define SAVEAREA_MAX 7 // Logical microSD slots only
 
 // Depend from config_t size, should be aligned by FLASH_PAGESIZE
 #define SAVE_CONFIG_SIZE        0x00000800
@@ -198,15 +197,17 @@ void initI2S(void *buffer, uint16_t count);
 #endif
 
 // Save config_t and properties_t flash area (see flash7 from *.ld settings)
-#define SAVE_FULL_AREA_SIZE     (SAVE_CONFIG_SIZE + SAVEAREA_MAX * SAVE_PROP_CONFIG_SIZE)
+#if defined(NANOVNA_F303)
+// The number of logical SD slots must never change physical Flash reservations.
+#define SAVE_FULL_AREA_SIZE SAVE_CONFIG_SIZE
+#else
+#define SAVE_FULL_AREA_SIZE (SAVE_CONFIG_SIZE + SAVEAREA_MAX * SAVE_PROP_CONFIG_SIZE)
+#endif
 // Save setting at end of CPU flash area
 // Config at end minus config size
 #define SAVE_CONFIG_ADDR        (FLASH_START_ADDRESS + FLASH_TOTAL_SIZE - SAVE_CONFIG_SIZE)
 // Properties save area before config
 #define SAVE_PROP_CONFIG_ADDR   (FLASH_START_ADDRESS + FLASH_TOTAL_SIZE - SAVE_FULL_AREA_SIZE)
-#if defined(NANOVNA_F303)
-#define BREEZE_PROFILE_FLASH_ADDR (SAVE_PROP_CONFIG_ADDR - BREEZE_PROFILE_FLASH_SIZE)
-#endif
 
 // Erase settings on page
 void flash_erase_pages(uint32_t page_address, uint32_t size);

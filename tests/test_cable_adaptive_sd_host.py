@@ -83,7 +83,7 @@ static void fixture(void){
         p->_cal_frequency0=cable_cal_start(b);
         p->_cal_frequency1=cable_cal_stop(b);
         p->_cal_sweep_points=SWEEP_POINTS_MAX;p->_cal_power=current_props._power;p->_cal_load_r=50;
-        p->_cal_status=CALSTAT_APPLY|CALSTAT_ED|CALSTAT_ES|CALSTAT_ER|CALSTAT_ET|CALSTAT_EX;
+        p->_cal_status=CALSTAT_APPLY|CALSTAT_ED|CALSTAT_ES|CALSTAT_ER;
         for(unsigned t=0;t<CAL_TYPE_COUNT;++t)for(unsigned i=0;i<SWEEP_POINTS_MAX;++i)for(unsigned c=0;c<2;++c){
             double f=p->_cal_frequency0+(double)(p->_cal_frequency1-p->_cal_frequency0)*i/(SWEEP_POINTS_MAX-1);
             p->_cal_data[t][i][c]=b*10.0+t*2.0+c+f*1e-8+(mode_jump && f>harmonic_threshold?.5:0);
@@ -246,7 +246,7 @@ int main(int argc,char **argv){
     assert(!breeze_sd_cal_check());assert(run(false,66,&r,&n)==BR_SD_ERROR&&!r.valid&&points==0);fixture();
     assert(breeze_sd_cal_check());assert(!memcmp(&current_props,&snapshot,sizeof snapshot));length=.4;
     files[0]._cal_power=1;file_sum(0);assert(run(false,66,&r,&n)==BR_SD_ERROR&&!r.valid);fixture();
-    files[0]._cal_status&=~CALSTAT_EX;file_sum(0);assert(run(false,66,&r,&n)==BR_SD_ERROR&&!r.valid);fixture();
+    files[0]._cal_status&=~CALSTAT_ER;file_sum(0);assert(run(false,66,&r,&n)==BR_SD_ERROR&&!r.valid);fixture();
     files[0]._cal_frequency0++;file_sum(0);assert(run(false,66,&r,&n)==BR_SD_ERROR&&!r.valid);fixture();
     files[0]._cal_sweep_points=201;file_sum(0);assert(run(false,66,&r,&n)==BR_SD_ERROR&&!r.valid);fixture();
     error_read=true;assert(run(false,66,&r,&n)==BR_SD_ERROR&&!r.valid);error_read=false;

@@ -100,6 +100,10 @@ static unsigned menu_selection_mask(int i){return i<0?0:1u<<i;}
 static void touch_wait_release(void){}
 static void chThdSleepMilliseconds(int ms){(void)ms;}
 static int btn_wait_release(void){return 0;}
+static bool short_menu;
+static bool breeze_osl(void){return short_menu;}
+#define cal_slot_scan(bounds,native,terms) ((void)0)
+#define cal_bar_menu(item,m) ((void)0)
 #include "navigation_shared.inc"
 static void menu_back_cb(uint16_t d){(void)d;menu_move_back(false);}
 static void solt_navigation_check(void){
@@ -135,6 +139,14 @@ static void solt_navigation_check(void){
   assert(current_menu_item(7)==menu_back);
   menu_invoke(6);assert(done_calls==2 && done_data==1);
   menu_invoke(7);assert(menu_current_level==0 && restore_calls==2);
+  profi_active=false;short_menu=true;
+  menu_push_submenu(menu_profi_cal);menu_invoke(0);
+  assert(current_menu_get_count()==5 && current_menu_item(3)==&menu_calop[5] && current_menu_item(4)==menu_back);
+  cal_status=255;menu_invoke(1);assert(cal_status==4);
+  menu_invoke(3);assert(done_calls==2);
+  menu_invoke(0);menu_invoke(2);assert(selection==3 && solt_progress==7);
+  menu_invoke(3);assert(done_calls==3 && !done_data);
+  menu_invoke(4);menu_move_back(false);short_menu=false;profi_active=true;
   puts("Shared SOLT: Breeze skips RAM entry, Back works; Profi retains both: PASS");
 }
 static void focus_check(void){

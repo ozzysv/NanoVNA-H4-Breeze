@@ -5,6 +5,8 @@
 #else
 #define H4_MODE_CCM
 #endif
+#pragma GCC optimize ("Os")
+H4_MODE_CCM h4_bounds h4_manual[2][2];
 H4_MODE_CCM uint8_t h4_swr_settings[2];
 static H4_MODE_CCM h4_mode_range ranges[H4_MODE_COUNT];
 static H4_MODE_CCM h4_mode_view views[H4_MODE_COUNT];

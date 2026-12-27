@@ -3,9 +3,8 @@
 #include <string.h>
 #pragma GCC optimize ("Os")
 _Static_assert(sizeof(float)==4, "Profile floats require 32-bit representation");
-_Static_assert(sizeof(h4_store_record)<=H4_STORE_PAGE_BYTES, "Profiles exceed one Flash page");
 _Static_assert(offsetof(h4_store_record,checksum)+4==sizeof(h4_store_record), "Checksum must be last");
-_Static_assert(sizeof(h4_store_record)%4==0, "Flash record alignment");
+_Static_assert(sizeof(h4_store_record)%4==0, "SD record alignment");
 static uint32_t hash_word(uint32_t h, uint32_t v) {
   for (unsigned i=0;i<4;i++,v>>=8) h=(h^(v&255u))*16777619u;
   return h;
@@ -47,6 +46,7 @@ void h4_store_pack(h4_store_record *out,uint32_t sequence,uint32_t bands,h4_mode
       if (i==(unsigned)active) out->active=i;
     }
   }
+  memcpy(out->bounds,h4_manual,sizeof h4_manual);
   out->checksum=record_crc(out);
 }
 static bool valid_profile(const h4_store_profile *p,const h4_store_limits *l, unsigned id) {
@@ -92,15 +92,9 @@ bool h4_store_valid(const h4_store_record *r,const h4_store_limits *l) {
   }
   return r->active==H4_MODE_NONE || r->profile[r->active].range.valid;
 }
-const h4_store_record *h4_store_latest(const h4_store_record *a,const h4_store_record *b,const h4_store_limits *l) {
-  if (!h4_store_valid(a,l)) return h4_store_valid(b,l)?b:NULL;
-  if (!h4_store_valid(b,l)) return a;
-  uint32_t d=b->sequence-a->sequence;
-  return d && d<0x80000000u?b:a;
-}
 bool h4_store_same(const h4_store_record *a,const h4_store_record *b) {
-  if (!a || !b || a->bands!=b->bands) return false;
-  // Last active mode is navigation state, not a reason to erase Flash.
+  if (!a || !b || a->bands!=b->bands || memcmp(a->bounds,b->bounds,sizeof h4_manual)) return false;
+  // Last active mode is navigation state, not a reason to rewrite the file.
   for (unsigned i=0;i<H4_MODE_PROFI;++i) {
     const h4_store_profile *x=&a->profile[i], *y=&b->profile[i];
     if (i!=H4_MODE_SWR && i!=H4_MODE_MULTI && i!=H4_MODE_RESPONSE && i!=H4_MODE_ANTENNA_ANALYSIS && i!=H4_MODE_CABLE_LOSS) {
@@ -119,6 +113,7 @@ bool h4_store_same(const h4_store_record *a,const h4_store_record *b) {
 }
 /* Only call after full validation. Never touch the live Profi snapshot. */
 h4_mode_id h4_store_install(const h4_store_record *r,uint32_t bands) {
+  memcpy(h4_manual,r->bounds,sizeof h4_manual);
   for (unsigned i=0;i<H4_MODE_PROFI;++i) {
     h4_mode_range *dst=h4_mode_range_for((h4_mode_id)i);
     h4_mode_view *view=h4_mode_view_for((h4_mode_id)i);

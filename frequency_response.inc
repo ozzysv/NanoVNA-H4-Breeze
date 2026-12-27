@@ -445,7 +445,7 @@ static void response_rect_graph_draw(void) {
 #endif
       else strcpy(analysis_labels[analysis_rows++],fr.loss_length_attempted||r->swr_scale==H4_LENGTH_MANUAL?"Length unavailable":"Measuring length...");
 #ifdef BREEZE_ADAPTIVE_SD
-      if(fr.loss_sd==BR_SD_USED && fr.loss_length>0)strcpy(analysis_labels[analysis_rows++],"Length: SD CAL");
+      if(fr.loss_sd==BR_SD_USED && fr.loss_length>0)strcpy(analysis_labels[analysis_rows++],"Length: Adv. CAL");
 #endif
       if(r->swr_scale==H4_LENGTH_AUTO && r->swr_limit) {
         float max=breeze_cable_s21_limit(fr.base,fr.live.points,h4_cable_vf_percent(velocity_factor,r));
@@ -636,7 +636,7 @@ static void response_buttons_draw(void) {
   }
 }
 #include "breeze_version.h"
-static const char *const response_scale_names[]={"Default","Auto Max","Auto Min","Auto Min Max",S_LARROW " Back","Apply"};
+static const char *const response_scale_names[]={"Default","Auto Max","Auto Min","Auto Min Max","Set MIN","Set MAX",S_LARROW " Back","Apply"};
 static const uint8_t response_types[BR_GRAPH_SMITH][2]={{TRC_LOGMAG,TRC_SWR},{TRC_LOGMAG,TRC_LOGMAG},{TRC_LOGMAG,TRC_PHASE},{TRC_LOGMAG,0},
                                                       {TRC_R,TRC_X},{TRC_SWR,TRC_X},{TRC_Z,TRC_ZPHASE}};
 enum { GRAPH_S2P_HEADER_SIZE=320 };
@@ -662,13 +662,13 @@ static unsigned graph_s2p_header(char *buf) {
     "! B1 %u %u %u\r\n",mode,g,a);
   if(loss){
     if(fr.loss_length>0)
-      n+=plot_printf(buf+n,room-n,"! CableLength_m=%.3f\r\n",fr.loss_length);
+      n+=plot_printf(buf+n,room-n,"! L=%.3f\r\n",fr.loss_length);
     // Tenths of a percent are thousandths of the velocity ratio.
     unsigned vf=velocity_factor*10u+loss->expansion;
-    n+=plot_printf(buf+n,room-n,"! VelocityFactor=%u.%03u\r\n",vf/1000u,vf%1000u);
+    n+=plot_printf(buf+n,room-n,"! V=%u.%03u\r\n",vf/1000u,vf%1000u);
   }
   if(ui_mode==UI_TUNE)
-    n+=plot_printf(buf+n,room-n,"! SWRLimit=%.1f\r\n",tune_limits[tune_limit]*0.1f);
+    n+=plot_printf(buf+n,room-n,"! S=%.1f\r\n",tune_limits[tune_limit]*0.1f);
   memcpy(buf+n,options,sizeof options);
   return n+sizeof options-1;
 }
@@ -738,7 +738,7 @@ static void response_open(void) {
   breeze_response_open(&fr,response_range(),sweep_points);
   if(response_is_antenna())fr.antenna_saved_analysis=antenna_analysis();
 #ifdef BREEZE_ADAPTIVE_SD
-  if(response_is_loss())cable_sd_header=2;
+  if(!file_view && loss_auto_s11())cable_sd_header=2;
 #endif
   selection=-1;ui_mode=UI_RESPONSE;grid_menu_visible=false;
   menu_invalidate_display();set_area_size(0,0);
@@ -843,45 +843,78 @@ static void response_analysis_or_zoom(void) {
   h4_mode_view_for(H4_MODE_ANTENNA_ANALYSIS)->measure=(antenna_analysis()+1)%H4_ANT_ANALYSIS_COUNT;
   response_background(); // use the cached completed sweep, do not restart it
 }
+#pragma GCC push_options
+#pragma GCC optimize ("Os")
+enum { SCALE_SET_MIN=4, SCALE_SET_MAX, SCALE_BACK, SCALE_APPLY, SCALE_TILES, SCALE_MANUAL=4 };
 static void response_scale_draw(void) {
   unsigned c=fr.scale_menu-1;
   grid_fill(0,0,LCD_WIDTH,LCD_HEIGHT,GRID_BG);
   char title[32];
   plot_printf(title,sizeof(title),"%s scale",response_name(fr.live.graph,c));
   breeze_header_begin(title,35);
-  for(unsigned i=0;i<6;++i) {
-    int x=7+(i%2)*236,y=39+(i/2)*94,h=i>=4?87:88;
-    pixel_t bg=i<4?(i==fr.scale_draft?breeze_theme.band_selected_bg:breeze_theme.band_unselected_bg):i==4?GRID_EXIT:GRID_TILE;
-    pixel_t fg=i<4?(i==fr.scale_draft?breeze_theme.band_selected_text:breeze_theme.band_unselected_text):GRID_TEXT;
+  for(unsigned i=0;i<SCALE_TILES;++i) {
+    int x=7+(i%2)*236,y=39+(i/2)*69,h=64;
+    bool active=i<4?i==fr.scale_draft:i<6 && fr.scale_draft==SCALE_MANUAL;
+    pixel_t bg=active?breeze_theme.band_selected_bg:i<6?breeze_theme.band_unselected_bg:i==SCALE_BACK?GRID_EXIT:GRID_TILE;
+    pixel_t fg=active?breeze_theme.band_selected_text:i<6?breeze_theme.band_unselected_text:GRID_TEXT;
     pixel_t edge=i==fr.scale_focus?breeze_theme.accent:GRID_BORDER;
     int border=i==fr.scale_focus?2:1;
     grid_fill(x,y,231,h,edge);grid_fill(x+border,y+border,231-2*border,h-2*border,bg);
-    grid_text(x+116,y+h/2,response_scale_names[i],&aa_font_22,216,fg,bg);
+    if(i==SCALE_SET_MIN || i==SCALE_SET_MAX) {
+      grid_text(x+116,y+19,response_scale_names[i],&aa_font_22,216,fg,bg);
+      plot_printf(title,sizeof(title),"%.4F",fr.scale_edit[i-SCALE_SET_MIN]);
+      grid_text(x+116,y+46,title,&aa_font_17,216,fg,bg);
+    }else grid_text(x+116,y+h/2,response_scale_names[i],&aa_font_22,216,fg,bg);
   }
 }
 static void response_scale_open(unsigned c) {
-  fr.scale_menu=c+1;fr.scale_draft=response_policy(c);fr.scale_focus=fr.scale_draft;
+  fr.scale_menu=c+1;
+  fr.scale_draft=(fr.manual_scale&(1u<<c))?SCALE_MANUAL:response_policy(c);
+  fr.scale_focus=fr.scale_draft;
+  fr.scale_edit[0]=fr.axis[c].lo;fr.scale_edit[1]=fr.axis[c].hi;
   response_scale_draw();
+}
+static bool file_view_number(const char *p,float *out);
+static void response_scale_keypad_done(unsigned upper,bool commit) {
+  if(commit) {
+    float v;
+    if(!file_view_number(kp_buf,&v) || v < -1000000.0f || v > 1000000.0f ||
+       (upper?v<=fr.scale_edit[0]:v>=fr.scale_edit[1])) {
+      draw_numeric_input("Invalid value");return;
+    }
+    fr.scale_edit[upper]=v;fr.scale_draft=SCALE_MANUAL;
+  }
+  ui_mode=UI_RESPONSE;response_scale_draw();
 }
 static void response_scale_action(unsigned i) {
   if(i<BR_SCALE_COUNT){fr.scale_draft=i;fr.scale_focus=i;response_scale_draw();return;}
-  if(i==5) {
-    unsigned c=fr.scale_menu-1;
-    if(fr.scale_draft!=response_policy(c)) {
-      if(file_view)fr.file_scale[c]=fr.scale_draft;
-      else {
-        h4_mode_range *r=h4_mode_range_for(response_mode());
-        if(c)r->swr_limit=fr.scale_draft;else r->swr_scale=fr.scale_draft;
-        // The base profile was captured by Plot. Persist only the selection,
-        // never the active temporary zoom or marker position.
+  if(i<SCALE_BACK){fr.scale_focus=i;ui_mode_keypad(i==SCALE_SET_MIN?KM_SET_MIN:KM_SET_MAX);return;}
+  if(i==SCALE_APPLY) {
+    unsigned c=fr.scale_menu-1,bit=1u<<c;
+    bool manual=fr.scale_draft==SCALE_MANUAL;
+    if(manual || (fr.manual_scale&bit) || fr.scale_draft!=response_policy(c)){
+      if(!file_view){
+        h4_manual[response_is_antenna()][c]=manual?
+          (h4_bounds){fr.scale_edit[0],fr.scale_edit[1]}:(h4_bounds){0,0};
+        if(!manual){
+          h4_mode_range *r=h4_mode_range_for(response_mode());
+          if(c)r->swr_limit=fr.scale_draft;else r->swr_scale=fr.scale_draft;
+        }
         mode_disk_write(true);
+      }else if(!manual)fr.file_scale[c]=fr.scale_draft;
+      if(manual){
+        fr.manual_scale|=bit;
+        fr.axis[c]=(breeze_response_axis_t){fr.scale_edit[0],fr.scale_edit[1],0,true};
+      }else{
+        fr.manual_scale&=~bit;
+        breeze_response_scale_reset(&fr,c);
+        breeze_response_scale_update(&fr,c,response_policy(c));
       }
-      breeze_response_scale_reset(&fr,c);
-      breeze_response_scale_update(&fr,c,response_policy(c));
     }
   }
   fr.scale_menu=0;response_background();
 }
+#pragma GCC pop_options
 /* Approved variant 3: two Store tiles, one full-width visibility tile,
  * Back and Clear. Keep the existing response workspace while in the menu. */
 static void response_memory_menu_draw(void) {
@@ -970,8 +1003,8 @@ static void response_touch(int x,int y) {
   }
   if(fr.scale_menu) {
     if(x>=7 && x<474 && (x-7)%236<231 && y>=39 && y<314) {
-      unsigned row=(y-39)/94;
-      if(row<3 && (y-39)%94<(row==2?87:88)) response_scale_action(row*2+(x-7)/236);
+      unsigned row=(y-39)/69;
+      if(row<4 && (y-39)%69<64) response_scale_action(row*2+(x-7)/236);
     }
     return;
   }
@@ -1020,7 +1053,7 @@ static void response_lever(uint16_t status) {
   }
   if(fr.scale_menu) {
     if(status&EVT_BUTTON_SINGLE_CLICK){response_scale_action(fr.scale_focus);return;}
-    if(status&(EVT_UP|EVT_DOWN)){fr.scale_focus=(fr.scale_focus+((status&EVT_UP)?5:1))%6;response_scale_draw();}
+    if(status&(EVT_UP|EVT_DOWN)){fr.scale_focus=(fr.scale_focus+((status&EVT_UP)?7:1))%8;response_scale_draw();}
     return;
   }
   if (status&EVT_BUTTON_SINGLE_CLICK) {response_back();return;}
@@ -1063,7 +1096,7 @@ static bool response_frame(bool completed) {
     return true;
   }
 #ifdef BREEZE_ADAPTIVE_SD
-  if(response_is_loss() && cable_sd_header==2) {
+  if(loss_auto_s11() && cable_sd_header==2) {
     cable_sd_header=breeze_sd_cal_check();
     completed=false;
     sweep_mode|=SWEEP_ONCE;
@@ -1079,6 +1112,15 @@ static bool response_frame(bool completed) {
     // explicitly clears points before this dispatch and retains its base.
     if (fr.live.points) {fr.base=range;fr.zoom=1;fr.marker=sweep_points/2;fr.loss_length=0;fr.loss_length_attempted=false;fr.loss_sd=0;}
     if(loss)fr.loss_cal=breeze_cal_state();
+    // Reload by side only, including after a graph or zoom change.
+    fr.manual_scale=0;
+    if(g<BR_GRAPH_SMITH)for(unsigned c=0;c<2;++c){
+      h4_bounds v=h4_manual[response_is_antenna()][c];
+      if(response_finite(v.lo) && response_finite(v.hi) && v.lo>=-1e6f && v.hi<=1e6f && v.lo<v.hi){
+        fr.manual_scale|=1u<<c;
+        fr.axis[c]=(breeze_response_axis_t){v.lo,v.hi,0,true};
+      }
+    }
     if (breeze_response_begin(&fr,range,sweep_points,g)) {
       if(!response_is_s11_group())for(unsigned c=0;c<response_curves();++c){breeze_response_scale_reset(&fr,c);breeze_response_scale_update(&fr,c,response_policy(c));}
       // First completed sweep must immediately establish the auto range.
@@ -1202,14 +1244,14 @@ static bool file_view_line(char *line) {
       else if(line[5]=='3' && g==1 && !a)fr.live.graph=BR_GRAPH_LOSS_S21;
       else return false;
       fr.antenna_saved_analysis=a;
-    }else if(!strncmp(line,"! SWRLimit=",11)){
-      if(fr.scale_focus || fr.scale_draft || strlen(line)!=14 || line[12]!='.' ||
-         (unsigned)(line[11]-'0')>9 || (unsigned)(line[13]-'0')>9)return false;
-      unsigned v=10*(line[11]-'0')+line[13]-'0';
+    }else if(!strncmp(line,"! S=",4)){
+      if(fr.scale_focus || fr.scale_draft || strlen(line)!=7 || line[5]!='.' ||
+         (unsigned)(line[4]-'0')>9 || (unsigned)(line[6]-'0')>9)return false;
+      unsigned v=10*(line[4]-'0')+line[6]-'0';
       for(unsigned k=0;k<sizeof tune_limits;++k)if(tune_limits[k]==v)fr.scale_draft=k+1;
       if(!fr.scale_draft)return false;
-    }else if(!strncmp(line,"! CableLength_m=",16)){
-      if(fr.scale_focus || fr.loss_length || !file_view_number(line+16,&fr.loss_length) ||
+    }else if(!strncmp(line,"! L=",4)){
+      if(fr.scale_focus || fr.loss_length || !file_view_number(line+4,&fr.loss_length) ||
          fr.loss_length<0.001f || fr.loss_length>1e9f)return false;
     }
     return true;

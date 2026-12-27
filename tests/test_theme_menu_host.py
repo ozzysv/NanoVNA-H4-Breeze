@@ -62,7 +62,7 @@ static void ui_message_box(const char *a,const char *b,unsigned n){assert(!mount
 geometry=ui[ui.index('#define SUB_X 7'):ui.index('static const char *sub_title(void)')]
 geometry_head=r'''
 #define LCD_WIDTH 480
-static const menuitem_t menu_band_range[1],menu_reset_settings[1],menu_reset_cal[1],menu_reset_profiles[1],menu_reset_factory[1],menu_swr[1],menu_response[1],menu_config[1];
+static const menuitem_t menu_band_range[1],menu_reset_settings[1],menu_reset_cal[1],menu_reset_adv[1],menu_reset_profiles[1],menu_reset_factory[1],menu_swr[1],menu_response[1],menu_config[1];
 static const menuitem_t menu_mode_cable_actions[1],menu_mode_tdr_actions[1],menu_mode_cable[1],menu_mode_loss_actions[1],menu_loss_length[1];
 static const menuitem_t *menu_stack[1]={menu_theme};
 static const menuitem_t menu_grid_sweep[1],menu_cal[1],menu_load_calibration[1];
@@ -76,13 +76,16 @@ static void reset(const char *text){assert(!mounted);memset(files,0,sizeof(files
 static void select_night(void){menu_theme_open_cb(0);assert(level==1&&theme_editing&&theme_page.total==6);menu_theme_item_acb(1,NULL);assert(!strcmp(theme_preview_name,"Night")&&breeze_theme.trace_1==RGB565(255,99,71));}
 int main(void){
  // Geometry is extracted from ui.c, not a separately drawn mock.
- for(int i=0;i<9;++i){sub_rect_t r=sub_rect(i,9);assert(r.x>=0&&r.y>=36&&r.x+r.w<=480&&r.y+r.h<=320);assert(sub_hit_test(r.x+r.w/2,r.y+r.h/2,9)==i);for(int j=0;j<i;++j){sub_rect_t a=sub_rect(j,9);assert(r.x>=a.x+a.w||a.x>=r.x+r.w||r.y>=a.y+a.h||a.y>=r.y+r.h);}}
- assert(sub_rect(7,9).x<sub_rect(8,9).x&&sub_rect(7,9).y==sub_rect(8,9).y&&sub_rect(6,9).w==467);
+ for(int i=0;i<8;++i){sub_rect_t r=sub_rect(i,8);assert(r.x>=0&&r.y>=36&&r.x+r.w<=480&&r.y+r.h<=320);assert(sub_hit_test(r.x+r.w/2,r.y+r.h/2,8)==i);for(int j=0;j<i;++j){sub_rect_t a=sub_rect(j,8);assert(r.x>=a.x+a.w||a.x>=r.x+r.w||r.y>=a.y+a.h||a.y>=r.y+r.h);}}
+ assert(sub_hit_test(110,236,8)==4 && sub_hit_test(360,236,8)==5);
+ assert(sub_hit_test(110,280,8)==6 && sub_hit_test(360,280,8)==7);
+ assert(sub_hit_test(240,236,8)<0 && sub_hit_test(110,212,8)<0);
  menu_stack[0]=menu_config;assert(sub_hit_test(100,280,12)==11&&sub_hit_test(240,280,12)==9&&sub_hit_test(400,280,12)==10);menu_stack[0]=menu_theme;
  reset(original);assert(!strcmp(theme_active_name,"Breeze"));
  select_night();assert(theme_tile_state(&menu_theme[1])==2&&theme_tile_state(&menu_theme[0])==1&&!writes&&file_equals(0,original));
  button_t b={0};menu_theme_item_acb(1,&b);assert(!strcmp(b.label,"Night")&&b.icon==BUTTON_ICON_NONE);
  menu_theme_action_cb(THEME_NEXT);assert(theme_page_index==1&&!strcmp(theme_page.names[0],"Amber")&&!strcmp(theme_page.names[1],"Custom A")&&!theme_page.names[2][0]);
+ menu_theme_action_cb(THEME_PREV);assert(theme_page_index==0);menu_theme_action_cb(THEME_NEXT);
  menu_theme_item_acb(1,NULL);assert(breeze_theme.trace_1==RGB565(18,52,86));
  menu_theme_action_cb(THEME_BACK);assert(!theme_editing&&!level&&!writes&&file_equals(0,original)&&breeze_theme.trace_1==RGB565(248,211,72));
  char expected[sizeof(original)+10];const char *a=strstr(original,"active=Breeze");unsigned prefix=(unsigned)(a-original);memcpy(expected,original,prefix);strcpy(expected+prefix,"active=Night");strcat(expected,a+strlen("active=Breeze"));
@@ -103,13 +106,13 @@ int main(void){
  reset(original);select_night();available=false;menu_theme_action_cb(THEME_APPLY);assert(theme_editing&&file_equals(0,original));menu_theme_action_cb(THEME_BACK);available=true;
  reset(original);select_night();usb=true;menu_theme_action_cb(THEME_APPLY);assert(theme_editing&&!writes);theme_menu_cancel();assert(!theme_editing&&breeze_theme.trace_1==RGB565(248,211,72));usb=false;level=0;
  reset(original);menu_theme_open_cb(0);menu_theme_action_cb(THEME_APPLY);assert(!writes&&!renames&&!level);
- reset(original);menu_theme_open_cb(0);set_file(expected);menu_theme_action_cb(THEME_RELOAD);assert(!strcmp(theme_preview_name,"Night"));menu_theme_action_cb(THEME_APPLY);assert(!writes&&!renames&&!level&&!strcmp(theme_active_name,"Night"));
+ reset(original);menu_theme_open_cb(0);set_file(expected);menu_theme_action_cb(THEME_BACK);menu_theme_open_cb(0);menu_theme_item_acb(1,NULL);assert(!strcmp(theme_preview_name,"Night"));menu_theme_action_cb(THEME_APPLY);assert(!writes&&!renames&&!level&&!strcmp(theme_active_name,"Night"));
  reset(original);select_night();set_file("# Breeze themes v1\n[settings]\nactive=Breeze\n[Breeze]\n[Night]\ntrace_1=#987654\n");menu_theme_action_cb(THEME_APPLY);assert(theme_editing&&!writes&&!renames);menu_theme_action_cb(THEME_BACK);
  // INI with no active line or no settings section is accepted by the loader;
  // saving adds active= without discarding any sections/comments.
  const char *variants[]={"# Breeze themes v1\n[settings]\n; comment\n[Breeze]\n[Night]\ntrace_1=#FF6347", "# Breeze themes v1\n[Breeze]\n[Night]\ntrace_1=#FF6347"};
  for(unsigned i=0;i<2;++i){reset(variants[i]);menu_theme_open_cb(0);menu_theme_item_acb(1,NULL);menu_theme_action_cb(THEME_APPLY);assert(!level&&!errors);theme_disk_load();assert(!strcmp(theme_active_name,"Night"));}
- puts("Theme menu: pagination / preview / cancel / apply / reload / exact non-active bytes / chunk boundaries / stale file / write-close-rename failures / backup recovery / MSC: PASS");
+ puts("Theme menu: pagination / preview / cancel / apply / reopen / exact non-active bytes / chunk boundaries / stale file / write-close-rename failures / backup recovery / MSC: PASS");
  return 0;
 }
 '''
